@@ -1,18 +1,16 @@
 import {createFileRoute, useRouter} from '@tanstack/react-router'
 import {fetchAuthenticated} from "../../../../auth.ts";
-import {getTenantUrl} from "../../../../config.ts";
+import {getBaseUrl} from "../../../../config.ts";
 import {type SortableItem, SortableList} from "../../../../components/sortableList/SortableList.tsx";
 import {useContext, useState} from "react";
 import type {ResultProperty} from "../../../../types/properties.ts";
 import {ResultPropertyData} from "../../../../components/result-properties/ResultPropertyData.tsx";
-import {JsonViewer} from "@mantine/code-highlight";
-import {Button, Group} from "@mantine/core";
+import {Button, Group, Title} from "@mantine/core";
 import {TenantContext} from "../../../../context/TenantContext.ts";
 import {saveResponseNotification} from "../../../../notifications.ts";
 
 interface LoaderData {
     resultProperties: ResultProperty[]
-    example: object[]
 }
 
 export const Route = createFileRoute(
@@ -21,25 +19,10 @@ export const Route = createFileRoute(
     loader: async ({context, params}): Promise<LoaderData> => {
         const tenant = context.tenant
         console.log(context)
-        const res = await fetchAuthenticated(`${getTenantUrl(tenant)}/api/datasets/${params.dataset}/result-properties`)
-
-        const example_res = await fetchAuthenticated(`${getTenantUrl(tenant)}/api/datasets/${params.dataset}/search`, {
-            method: 'POST',
-            headers: {
-                "Accept": "application/json",
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                facets: {},
-                offset: 0,
-                limit: 1,
-                query: ""
-            }),
-        })
+        const res = await fetchAuthenticated(`${getBaseUrl()}/api/admin/tenants/${encodeURIComponent(tenant.name)}/datasets/${encodeURIComponent(params.dataset)}/result-properties`)
 
         return {
             resultProperties: (await res.json())["result_properties"] as ResultProperty[],
-            example: (await example_res.json())["items"] as ResultProperty[],
         }
     },
     component: RouteComponent,
@@ -47,7 +30,7 @@ export const Route = createFileRoute(
 
 function RouteComponent() {
     const {dataset} = Route.useParams()
-    const {resultProperties, example} = Route.useLoaderData()
+    const {resultProperties} = Route.useLoaderData()
     const [properties, setProperties] = useState<ResultProperty[]>(resultProperties)
     const [saveLoading, setSaveLoading] = useState(false)
     const [hasChanges, setHasChanges] = useState<boolean>(false)
@@ -64,13 +47,13 @@ function RouteComponent() {
                 return {...f, order: i, dataset_name: dataset, new: undefined}
             })
 
-        const response = await fetchAuthenticated(`${getTenantUrl(tenant)}/api/datasets/${dataset}/result-properties`, {
+        const response = await fetchAuthenticated(`${getBaseUrl()}/api/admin/tenants/${encodeURIComponent(tenant.name)}/datasets/${encodeURIComponent(dataset)}/result-properties`, {
             method: 'PUT',
             headers: {
                 "Accept": "application/json",
                 "Content-Type": "application/json"
             },
-            body: JSON.stringify({resultProperties: newProperties})
+            body: JSON.stringify(newProperties)
         })
 
         saveResponseNotification(response, "Your changes to the result properties have been saved.")
@@ -93,13 +76,10 @@ function RouteComponent() {
     }
 
     return <div>
-        <Group justify={"space-between"}>
-            <h3>Result Properties</h3>
+        <Group justify={"space-between"} mb="md">
+            <Title order={2}>Result properties</Title>
             <Button loading={saveLoading} onClick={save} disabled={!hasChanges}>Save</Button>
         </Group>
         <SortableList addLabel={"Add property"} formComponent={ResultPropertyData} items={properties} onChange={onChange} />
-
-        <h3>Example</h3>
-        <JsonViewer value={example} defaultExpandDepth={3} />
     </div>
 }

@@ -10,6 +10,7 @@ export interface Metadata {
 export interface Dataset {
     name: string
     data_type: string
+    es_index: string
     data_configuration: Dataconfiguration
     metadata: Metadata[]
 }

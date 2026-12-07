@@ -1,7 +1,4 @@
-// import {createFileRoute, Link, useParams} from '@tanstack/react-router'
-// import {useForm} from "@tanstack/react-form";
-// import {JSX, useEffect} from "react";
-import {Autocomplete, Button, Container, Group, Paper, Select, Stack, Switch, TextInput} from "@mantine/core";
+import {Autocomplete, Button, Fieldset, Group, Paper, PasswordInput, Select, Stack, Switch, Text, TextInput} from "@mantine/core";
 import type {ReactFormExtendedApi} from "@tanstack/react-form";
 import {useQuery} from "@tanstack/react-query";
 import {fetchAuthenticated} from "../auth.ts";
@@ -16,41 +13,31 @@ const fetchESIndices = async (): Promise<string[]> => {
     const result = await fetchAuthenticated(`${getBaseUrl()}/api/admin/indices`)
     const data = await result.json();
     console.log("api response.......", data);
-
-    // return result.json() // add promise?
     return data.indices as string[];
-
 }
 
-export function SettingsForm(
-    {form}: SettingsFormProps) {
-
+export function SettingsForm({form}: SettingsFormProps) {
     const indicesResult = useQuery({
         queryKey: ['indices'],
         queryFn: fetchESIndices,
-    })
-
+    });
     const indices = indicesResult.data;
 
     return (
-
-        <Container size={600} my="lg">
-            <Paper bd="1px solid var(--mantine-color-gray-5)" p="md" radius="xl">
+            <Paper maw={640}>
                 <form
                     onSubmit={(e) => {
                         e.preventDefault()
                         e.stopPropagation()
                         form.handleSubmit()
-                    }}
-                >
-
-                    <Stack gap="sm">
+                    }}>
+                    <Stack gap="md">
                         {/*name*/}
                         <form.Field
                             name="name"
                             children={(field) => (
                                 <TextInput
-                                    label="name"
+                                    label="Name"
                                     required
                                     value={field.state.value}
                                     onChange={(e) => field.handleChange(e.target.value)}
@@ -62,7 +49,7 @@ export function SettingsForm(
                             name="tenant_name"
                             children={(field) => (
                                 <TextInput
-                                    label="tenant_name"
+                                    label="Tenant name"
                                     // required
                                     value={field.state.value}
                                     onChange={(e) => field.handleChange(e.target.value)}
@@ -74,7 +61,7 @@ export function SettingsForm(
                             name="detail_id"
                             children={(field) => (
                                 <TextInput
-                                    label="detail_id"
+                                    label="Detail ID field"
                                     required
                                     value={field.state.value}
                                     onChange={(e) => field.handleChange(e.target.value)}
@@ -88,9 +75,9 @@ export function SettingsForm(
                             children={(field) => (
                                 <>
                                     <Select
-                                        label="data type"
+                                        label="Data type"
                                         required
-                                        placeholder="select a data type"
+                                        placeholder="Choose a data type"
                                         data={['elasticsearch', 'cmdi']}
                                         value={field.state.value}
                                         onChange={(value) => field.handleChange(value ?? '')}
@@ -100,13 +87,13 @@ export function SettingsForm(
 
                                     {field.state.value === 'cmdi' && (
                                         <Stack gap="sm" mt="sm">
-                                            <Paper bd="1px solid var(--mantine-color-gray-2)" p="md" radius="md">
-                                                <h5>data configuration (only for cmdi)</h5>
+                                            <Fieldset legend="CMDI data configuration">
+                                            <Stack gap="md">
                                                 <form.Field
                                                     name="data_configuration.id_property"
                                                     children={(sub) => (
                                                         <TextInput
-                                                            label="id property"
+                                                            label="ID property"
                                                             value={sub.state.value}
                                                             onChange={(e) => sub.handleChange(e.target.value)}
                                                         />
@@ -117,7 +104,7 @@ export function SettingsForm(
                                                     name="data_configuration.base_url"
                                                     children={(sub) => (
                                                         <TextInput
-                                                            label="base url"
+                                                            label="Base URL"
                                                             value={sub.state.value}
                                                             onChange={(e) => sub.handleChange(e.target.value)}
                                                         />
@@ -129,7 +116,7 @@ export function SettingsForm(
                                                     children={(field) => (
                                                         <Stack gap="sm" mt="md">
                                                             <Switch
-                                                                label="s3"
+                                                                label="Read from S3"
                                                                 checked={field.state.value}
                                                                 onChange={(e) => field.handleChange(e.currentTarget.checked)}
                                                             />
@@ -140,7 +127,7 @@ export function SettingsForm(
                                                                         name="data_configuration.s3_key_id"
                                                                         children={(sub) => (
                                                                             <TextInput
-                                                                                label="s3 key id"
+                                                                                label="S3 key ID"
                                                                                 value={sub.state.value}
                                                                                 onChange={(e) => sub.handleChange(e.target.value)}
 
@@ -152,7 +139,7 @@ export function SettingsForm(
                                                                         name="data_configuration.s3_endpoint"
                                                                         children={(sub) => (
                                                                             <TextInput
-                                                                                label="s3 endpoint"
+                                                                                label="S3 endpoint"
                                                                                 value={sub.state.value}
                                                                                 onChange={(e) => sub.handleChange(e.target.value)}
 
@@ -163,8 +150,8 @@ export function SettingsForm(
                                                                     <form.Field
                                                                         name="data_configuration.s3_secret"
                                                                         children={(sub) => (
-                                                                            <TextInput
-                                                                                label="s3 secret"
+                                                                            <PasswordInput
+                                                                                label="S3 secret"
                                                                                 value={sub.state.value}
                                                                                 onChange={(e) => sub.handleChange(e.target.value)}
 
@@ -187,7 +174,7 @@ export function SettingsForm(
                                                     children={(field) => (
                                                         <Stack gap="sm" mt="md">
                                                             <Switch
-                                                                label="auth"
+                                                                label="Use authentication"
                                                                 checked={field.state.value}
                                                                 onChange={(e) => field.handleChange(e.currentTarget.checked)}
                                                             />
@@ -198,7 +185,7 @@ export function SettingsForm(
                                                                         name="data_configuration.auth.username"
                                                                         children={(sub) => (
                                                                             <TextInput
-                                                                                label="auth username"
+                                                                                label="Username"
                                                                                 value={sub.state.value}
                                                                                 onChange={(e) => sub.handleChange(e.target.value)}
 
@@ -209,8 +196,8 @@ export function SettingsForm(
                                                                     <form.Field
                                                                         name="data_configuration.auth.password"
                                                                         children={(sub) => (
-                                                                            <TextInput
-                                                                                label="auth password"
+                                                                            <PasswordInput
+                                                                                label="Password"
                                                                                 value={sub.state.value}
                                                                                 onChange={(e) => sub.handleChange(e.target.value)}
 
@@ -228,7 +215,8 @@ export function SettingsForm(
 
                                                 />
 
-                                            </Paper>
+                                            </Stack>
+                                            </Fieldset>
 
                                         </Stack>
                                     )}
@@ -284,16 +272,13 @@ export function SettingsForm(
                         {/*        </select>*/}
                         {/*    )}*/}
                         {/*/>*/}
-
-
-                        <h5> select ES index </h5>
                         <form.Field
                             name="es_index"
 
                             children={(field) => (
                                 <Autocomplete
                                     label="ES index"
-                                    placeholder="select an index"
+                                    placeholder="Choose an index"
                                     value={field.state.value ?? ""}
                                     onChange={(value) => field.handleChange(value)}
                                     data={indices?.map((indexName, indexId) => ({
@@ -316,7 +301,7 @@ export function SettingsForm(
                                 return (
                                     <Stack gap="xs">
                                         <Group>
-                                            <span>metadata</span>
+                                            <Text size="sm" fw={500}>Metadata</Text>
                                             <Button
                                                 variant="outline"
                                                 // onClick={() => field.pushValue({key: '', value: ''})}>
@@ -326,7 +311,7 @@ export function SettingsForm(
                                                     field.handleChange({...current, [newKey]: ''})
                                                 }}
                                             >
-                                                add row
+                                                Add field
                                             </Button>
                                         </Group>
 
@@ -403,23 +388,12 @@ export function SettingsForm(
                             }}
                         />
 
-                        <Button type="submit" mt="md">
-                            Save
-                        </Button>
+                        <Group mt="sm">
+                            <Button type="submit">Save dataset</Button>
+                        </Group>
 
                     </Stack>
                 </form>
             </Paper>
-
-            {/*<Button component={Link} to="/" variant="subtle" size="xs">*/
-            }
-            {/*    return home*/
-            }
-            {/*</Button>*/
-            }
-
-        </Container>
-
-
-    )
+    );
 }

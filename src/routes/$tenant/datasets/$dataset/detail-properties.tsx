@@ -1,11 +1,11 @@
 import {createFileRoute, useRouter} from '@tanstack/react-router'
 import type {DetailProperty} from "../../../../types/properties.ts";
 import {fetchAuthenticated} from "../../../../auth.ts";
-import {getTenantUrl} from "../../../../config.ts";
+import {getBaseUrl} from "../../../../config.ts";
 import {type SortableItem, SortableList} from "../../../../components/sortableList/SortableList.tsx";
 import {DetailPropertyData} from "../../../../components/detail-properties/DetailPropertyData.tsx";
 import {useContext, useState} from "react";
-import {Button, Group} from "@mantine/core";
+import {Button, Group, Title} from "@mantine/core";
 import {TenantContext} from "../../../../context/TenantContext.ts";
 import {saveResponseNotification} from "../../../../notifications.ts";
 
@@ -19,7 +19,7 @@ export const Route = createFileRoute(
     loader: async ({context, params}): Promise<LoaderData> => {
         const tenant = context.tenant
         console.log(context)
-        const res = await fetchAuthenticated(`${getTenantUrl(tenant)}/api/datasets/${params.dataset}/detail-properties`)
+        const res = await fetchAuthenticated(`${getBaseUrl()}/api/admin/tenants/${encodeURIComponent(tenant.name)}/datasets/${encodeURIComponent(params.dataset)}/detail-properties`)
 
         return {
             detailProperties: (await res.json())["detail_properties"] as DetailProperty[],
@@ -53,13 +53,13 @@ function RouteComponent() {
                 return {...f, config, order: i, dataset_name: dataset, new: undefined}
             })
 
-        const response = await fetchAuthenticated(`${getTenantUrl(tenant)}/api/datasets/${dataset}/detail-properties`, {
+        const response = await fetchAuthenticated(`${getBaseUrl()}/api/admin/tenants/${encodeURIComponent(tenant.name)}/datasets/${encodeURIComponent(dataset)}/detail-properties`, {
             method: 'PUT',
             headers: {
                 "Accept": "application/json",
                 "Content-Type": "application/json"
             },
-            body: JSON.stringify({detailProperties: newProperties})
+            body: JSON.stringify(newProperties)
         })
 
         saveResponseNotification(response, "Your changes to the detail properties have been saved.")
@@ -77,8 +77,8 @@ function RouteComponent() {
     }
 
     return <div>
-        <Group justify={"space-between"}>
-            <h3>Detail Properties</h3>
+        <Group justify={"space-between"} mb="md">
+            <Title order={2}>Detail properties</Title>
             <Button loading={saveLoading} onClick={save} disabled={!hasChanges}>Save</Button>
         </Group>
 

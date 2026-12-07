@@ -1,69 +1,56 @@
-import {Outlet, Link, createFileRoute} from '@tanstack/react-router'
-import {getBaseUrl, getTenantUrl} from "../../config.ts";
+import {Outlet, createFileRoute, redirect} from '@tanstack/react-router'
+import {getBaseUrl} from "../../config.ts";
 import type {Tenant} from "../../types/tenants.ts";
 import {TenantContext} from "../../context/TenantContext.ts";
 import {fetchAuthenticated} from "../../auth.ts";
-import classes from "./route.module.css";
-import {Alert, AppShell, Box, Button, Card, Code, Container, Group, Menu, ScrollArea, Stack, Text} from "@mantine/core";
+import {Alert} from "@mantine/core";
 import type {Dataset} from "../../types/datasets.ts";
-import {IconChartDots3, IconSettings, IconSettingsPlus, IconUsers} from "@tabler/icons-react";
-import {LinksGroup} from "../../components/NavbarLinksGroup.tsx";
 
-export const Route = createFileRoute('/$tenant')({
-    beforeLoad: async ({context: {queryClient} ,params: {tenant}}) => {
-        const res = await fetchAuthenticated(`${getBaseUrl()}/api/admin/tenants`)
-        const tenants = (await res.json()).tenants as Tenant[]
+export const Route = createFileRoute('/$tenant') ({
+    beforeLoad: async ({context: {queryClient, auth}, params: {tenant}}) => {
 
-        let tenantObj: Tenant | undefined = tenants.find(t => t.name === tenant)
-        for (const t of tenants) {
-            if (t.name === tenant) {
-                tenantObj = t
-                break
-            }
+        if (!auth.isAuthenticated) {
+            throw redirect({ to: '/login', search: { redirect: location.href } });
         }
 
+        const res = await fetchAuthenticated(`${getBaseUrl()}/api/admin/tenants`);
+        const tenants = (await res.json()).tenants as Tenant[];
+        const tenantObj: Tenant | undefined = tenants.find(t => t.name === tenant);
         if (!tenantObj) {
-            throw new Error('Tenant not found')
+            throw new Error(`Tenant '${tenant}' not found`);
         }
 
-
-        let datasets: Dataset[] = []
-        let domainError = false
+        let domainError = false;
+        let datasets: Dataset[] = [];
 
         try {
             datasets = await queryClient.ensureQueryData({
                 queryKey: ['datasets', tenantObj.name],
                 queryFn: async () => {
-                    const datasetsResponse = await fetchAuthenticated(`${getTenantUrl(tenantObj)}/api/datasets`)
+                    const datasetsResponse = await fetchAuthenticated(`${getBaseUrl()}/api/admin/tenants/${encodeURIComponent(tenantObj.name)}/datasets`)
                     if (!datasetsResponse.ok) {
-                        throw new Error('failed to fetch datasets')
+                        throw new Error('Failed to fetch datasets')
                     }
-                    // return datasetsResponse.json() as Promise<Dataset[]>
-                    return datasetsResponse.json()
+                    return (await datasetsResponse.json()).datasets as Dataset[]
 
                 },
                 retry: false,
                 staleTime: 1000 * 60 * 5
-            })
-            // const datasetsResponse = await fetchAuthenticated(`${getTenantUrl(tenantObj)}/api/datasets`)
-            // if (datasetsResponse.ok) {
-            //     datasets = await datasetsResponse.json() as Dataset[]
-            // } else {
-            //     domainError = true
-            // }
-        }
-        catch (err) {
+            });
+        } catch (err) {
             domainError = true
             datasets = []
             console.log(err)
         }
-        return {tenant: tenantObj, tenants, datasets, domainError}
 
-        // const datasetsResponse = await fetchAuthenticated(`${getTenantUrl(tenantObj)}/api/datasets`)
-        // const datasets = await datasetsResponse.json() as Dataset[]
-        //
-        // return {tenant: tenantObj, tenants, datasets}
+        return {
+            tenant: tenantObj,
+            tenants,
+            datasets,
+            domainError
+        };
     },
+
     loader: async ({context}) => ({
         tenants: context.tenants,
         tenant: context.tenant,
@@ -74,101 +61,16 @@ export const Route = createFileRoute('/$tenant')({
 })
 
 function RouteComponent() {
-
-    const {tenants, tenant, datasets, domainError } = Route.useLoaderData()
-
-    const tenantLinks = datasets.map(dataset => ({
-        label: dataset.name,
-        link: "/$tenant/datasets/$dataset",
-        params: {tenant: tenant.name, dataset: dataset.name}
-    }))
-
-    // tenantLinks.push({
-    //     label: "+ Create new",
-    //     link: "/new_dataset",
-    //     params: {tenant: tenant.name},
-    // })
-
-    const navigationData = [
-        {label: "General", link: "/$tenant", params: {tenant: tenant.name}, icon: IconSettings},
-        {
-            label: "Datasets",
-            icon: IconChartDots3,
-            initiallyOpened: true,
-            link: "/$tenant/datasets",
-            params: {tenant: tenant.name},
-            links: tenantLinks
-        },
-        {label: "Users", link: "/$tenant/users", params: {tenant: tenant.name}, icon: IconUsers},
-        {label: "Add new dataset", link: "/$tenant/new_dataset", params: {tenant: tenant.name}, icon: IconSettingsPlus},
-    ]
-
-    const links = navigationData.map((item) => <LinksGroup {...item} key={item.label} />)
+    const {tenant, domainError} = Route.useLoaderData()
 
     return (
-        <AppShell padding={"md"} navbar={{width: 300, breakpoint: 'sm'}}>
-            <AppShell.Navbar>
-            <nav className={classes.navbar}>
-                <div className={classes.header}>
-                    <Group justify={"space-between"}>
-                        <Text>Panoptes Admin</Text>
-                        <Code fw={700}>v0.0.1</Code>
-                    </Group>
-                </div>
-
-                <Menu shadow={"md"} width={200}>
-                    <Menu.Target>
-                        <Button mt={"lg"}>Tenant: {tenant.name}</Button>
-                    </Menu.Target>
-                    <Menu.Dropdown>
-                        <Menu.Label>Select tenant</Menu.Label>
-                        {tenants.map(t => <Link key={t.name} to={"/$tenant"} params={{tenant: t.name}} className={classes.linkUnstyled}><Menu.Item>{t.name}</Menu.Item></Link>)}
-                        <Menu.Divider />
-                        <Link to={"/$tenant/edit-tenant"} params={{tenant: tenant.name}} type={"button"} className={classes.linkUnstyled}><Menu.Item leftSection={<IconSettings />} color={"blue"}>Edit current tenant</Menu.Item></Link>
-                        <Link to={"/create-tenant"} type={"button"} className={classes.linkUnstyled}><Menu.Item leftSection={<IconSettingsPlus />} color={"blue"}>Create tenant</Menu.Item></Link>
-
-                    </Menu.Dropdown>
-                </Menu>
-
-
-                <ScrollArea className={classes.links}>
-                    <div className={classes.linksInner}>{links}</div>
-                </ScrollArea>
-
-                <Button
-                    component={Link}
-                    to="/"
-                    variant="subtle"
-                    size="xs"
-                >
-                    return home
-                </Button>
-
-            </nav>
-            </AppShell.Navbar>
-            <AppShell.Main>
-                <TenantContext value={tenant}>
-                    <Container strategy={"grid"} size={1000}>
-                        <Box>
-                            {/*{domainError && !isEditPage ? (*/}
-                            {domainError && (
-                                <Card withBorder padding="xl" radius="md" mt="xl">
-                                    <Stack>
-                                        <Alert variant="light" color="amber" title="Domain not ready">
-                                            No datasets, domain not configured yet for <strong>{tenant.name}</strong>.
-                                            the tenant domain is : ({tenant.domain}).
-
-                                        </Alert>
-                                    </Stack>
-                                </Card>
-                            // ) : (
-                            // <Outlet />
-                                )}
-                            <Outlet />
-                        </Box>
-                    </Container>
-                </TenantContext>
-            </AppShell.Main>
-        </AppShell>
+        <TenantContext value={tenant}>
+            {domainError && (
+                <Alert variant="light" color="yellow" title="Could not load datasets" mb="lg">
+                    The datasets of <strong>{tenant.name}</strong> could not be loaded. Reload the page to try again.
+                </Alert>
+            )}
+            <Outlet />
+        </TenantContext>
     )
 }

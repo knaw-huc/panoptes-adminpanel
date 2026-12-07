@@ -1,8 +1,11 @@
-import {createFileRoute, Link} from '@tanstack/react-router'
+import {createFileRoute, Link, redirect} from '@tanstack/react-router'
 import {getBaseUrl} from "../config.ts";
 import type {TenantsResponse} from "../types/tenants.ts";
 import {fetchAuthenticated} from "../auth.ts";
-import {Button, Card, Group, Stack, Title, Text} from "@mantine/core";
+import {Anchor, Button, Paper, Table, Text} from "@mantine/core";
+import {IconPlus, IconTrash} from "@tabler/icons-react";
+import PageHeader from "../components/PageHeader.tsx";
+import type {AuthContext} from "../context/AuthContext.ts";
 
 export const Route = createFileRoute('/')({
     loader: async (): Promise<TenantsResponse> => {
@@ -10,109 +13,59 @@ export const Route = createFileRoute('/')({
         return res.json()
     },
     component: RouteComponent,
+    beforeLoad: ({ context }: { context: AuthContext, location: Location }) => {
+        if (!context.auth.isAuthenticated) {
+            throw redirect({ to: '/login' });
+        }
+    }
 })
 
 function RouteComponent() {
-
-    const {tenants} = Route.useLoaderData()
+    const {tenants} = Route.useLoaderData();
 
     return (
-        <Stack gap="md">
-            <Title order={1}>Home</Title>
-            <Title order={2} c="dimmed">
-                Datasets:
-            </Title>
+        <>
+            <PageHeader
+                title="Tenants"
+                description="Each tenant is a search portal on its own domain, with its own datasets."
+                actions={<Button component={Link} to="/create-tenant"
+                                 leftSection={<IconPlus size={16}/>}>Create tenant</Button>} />;
+            {tenants.length === 0 ? (
+                <Paper>
+                    <Text>No tenants yet. Create one to start configuring datasets.</Text>
+                </Paper>
+            ) : (
+                <Paper p={0}>
+                    <Table.ScrollContainer minWidth={480} type="native">
+                    <Table highlightOnHover verticalSpacing="sm" horizontalSpacing="lg">
+                        <Table.Thead>
+                            <Table.Tr>
+                                <Table.Th>Name</Table.Th>
+                                <Table.Th>Domain</Table.Th>
+                                <Table.Th>Actions</Table.Th>
+                            </Table.Tr>
+                        </Table.Thead>
+                        <Table.Tbody>
+                            {tenants.map((tenant) => (
+                                <Table.Tr key={tenant._id}>
+                                    <Table.Td>
+                                        <Anchor renderRoot={(props) => <Link {...props} to="/$tenant" params={{tenant: tenant.name}}/>} fw={600}>
+                                            {tenant.name}
+                                        </Anchor>
+                                    </Table.Td>
+                                    <Table.Td c="dimmed">{tenant.domain}</Table.Td>
+                                    <Table.Td>
+                                        <IconTrash aria-label='Delete tenant' onClick={() => {
 
-            <Stack gap="xs">
-                {tenants.map((tenant) => (
-                    <Link key={tenant._id} to="/$tenant" params={{tenant: tenant.name}}>
-                    <Card withBorder padding="md" radius="md">
-                        <Group justify="space-between" align="center">
-                            <div>
-                                <Text fw={600} size="xl">
-                                    {tenant.name}
-                                </Text>
-                                <Text size="sm" c="dimmed">
-                                    ID: {tenant._id}
-                                </Text>
-                            </div>
-
-                            <Button size="md">View</Button>
-                        </Group>
-
-                    </Card>
-                    </Link>
-                ))}
-            </Stack>
-            {/*new tenant*/}
-            <Stack gap="xs">
-
-                <Card
-                    withBorder
-                    padding="md"
-                    radius="md"
-                    component={Link}
-                    to="/create-tenant"
-                >
-                    <Group justify="space-between" align="center">
-                        <div>
-                            <Text fw={600} size="xl">
-                                create new tenant
-                            </Text>
-                        </div>
-
-                        <Button size="md">create new tenant</Button>
-                    </Group>
-
-                </Card>
-            </Stack>
-
-            {/*new user*/}
-            <Stack gap="xs">
-                <Card
-                    withBorder
-                    padding="md"
-                    radius="md"
-                    component={Link}
-                    to="/create-user"
-                >
-                    <Group justify="space-between" align="center">
-                        <div>
-                            <Text fw={600} size="xl">
-                                create new user
-                            </Text>
-                        </div>
-
-                        <Button size="md">create new user</Button>
-                    </Group>
-                </Card>
-            </Stack>
-
-
-            {/*existing users*/}
-            <Stack gap="xs">
-                <Card
-                    withBorder
-                    padding="md"
-                    radius="md"
-                    component={Link}
-                    to="/existing-users"
-                >
-                    <Group justify="space-between" align="center">
-                        <div>
-                            <Text fw={600} size="xl">
-                                view existing users
-                            </Text>
-                        </div>
-
-                        <Button size="md">view existing users</Button>
-                    </Group>
-                </Card>
-            </Stack>
-
-        </Stack>
-
-    )
+                                        }}/>
+                                    </Table.Td>
+                                </Table.Tr>
+                            ))}
+                        </Table.Tbody>
+                    </Table>
+                    </Table.ScrollContainer>
+                </Paper>
+            )}
+        </>
+    );
 }
-
-

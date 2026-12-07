@@ -4,7 +4,8 @@ import {useForm} from "@tanstack/react-form";
 import {useContext, useEffect} from "react";
 import { SettingsForm} from "../../../../components/SettingsForm.tsx";
 import type {DatasetFormValues} from "../../../../types/datasets.ts";
-import {getTenantUrl} from "../../../../config.ts";
+import {getBaseUrl} from "../../../../config.ts";
+import {fetchAuthenticated} from "../../../../auth.ts";
 import {TenantContext} from "../../../../context/TenantContext.ts";
 import {useQuery} from "@tanstack/react-query";
 
@@ -60,7 +61,7 @@ function RouteComponent() {
             try {
                 console.log('logging the value...', value)
 
-                const response = await fetch(`${getTenantUrl(tenant)}/api/datasets/${encodeURIComponent(dataset)}`, {
+                const response = await fetchAuthenticated(`${getBaseUrl()}/api/admin/tenants/${encodeURIComponent(tenant.name)}/datasets/${encodeURIComponent(dataset)}`, {
                     method: 'PUT',
                     headers: {
                         'Content-Type': 'application/json',
@@ -83,10 +84,10 @@ function RouteComponent() {
     })
 
     const {data} = useQuery({
-        queryKey: ['dataset', dataset],
+        queryKey: ['dataset', tenant.name, dataset],
         queryFn: async () => {
             if (!dataset) return null
-            const response = await fetch(`${getTenantUrl(tenant)}/api/datasets/${encodeURIComponent(dataset)}`)
+            const response = await fetchAuthenticated(`${getBaseUrl()}/api/admin/tenants/${encodeURIComponent(tenant.name)}/datasets/${encodeURIComponent(dataset)}`)
             if (!response.ok) throw new Error('dataset not found')
             return response.json()
         }
@@ -95,18 +96,13 @@ function RouteComponent() {
 
     useEffect(() => {
         if (data) {
-
-            form.setFieldValue('name', data.name)
-            form.setFieldValue('tenant_name', data.tenant_name)
-            form.setFieldValue('data_type', data.data_type)
-            form.setFieldValue('detail_id', data.detail_id)
-            form.setFieldValue('data_configuration', data.data_configuration)
-            form.setFieldValue('es_index', data.es_index)
-
-
-            form.setFieldValue('metadata', data.metadata)
-
-
+            form.setFieldValue('name', data.name);
+            form.setFieldValue('tenant_name', data.tenant_name);
+            form.setFieldValue('data_type', data.data_type);
+            form.setFieldValue('detail_id', data.detail_id);
+            form.setFieldValue('data_configuration', data.data_configuration);
+            form.setFieldValue('es_index', data.es_index);
+            form.setFieldValue('metadata', data.metadata);
         }
 
         // if (!dataset) return console.log('no dataset')
@@ -138,7 +134,6 @@ function RouteComponent() {
     }, [dataset, form, tenant, data])
 
     return (
-        <SettingsForm
-            form={form}/>
-    )
+        <SettingsForm form={form}/>
+    );
 }

@@ -1,9 +1,9 @@
 import {createFileRoute, useBlocker, useRouter} from '@tanstack/react-router'
-import {getBaseUrl, getTenantUrl} from "../../../../config.ts";
+import {getBaseUrl} from "../../../../config.ts";
 import type {Facet} from "../../../../types/facets.ts";
 import {FacetData} from "../../../../components/facets/FacetData.tsx";
 import {fetchAuthenticated} from "../../../../auth.ts";
-import {Button, Group} from "@mantine/core";
+import {Button, Group, Title} from "@mantine/core";
 import {useContext, useState} from "react";
 import {TenantContext} from "../../../../context/TenantContext.ts";
 import {notifications} from "@mantine/notifications";
@@ -19,20 +19,17 @@ interface LoaderData {
 export const Route = createFileRoute('/$tenant/datasets/$dataset/facets')({
     loader: async ({context, params}): Promise<LoaderData> => {
         const tenant = context.tenant
-        const res = await fetchAuthenticated(`${getTenantUrl(tenant)}/api/datasets/${params.dataset}/facets/configuration`)
-
-        const facettypes_res = await fetchAuthenticated(`${getBaseUrl()}/api/admin/facettypes`)
-        const fieldnames_res = await fetchAuthenticated(`${getTenantUrl(tenant)}/api/datasets/${params.dataset}/available-properties`)
+        const res = await fetchAuthenticated(`${getBaseUrl()}/api/admin/tenants/${encodeURIComponent(tenant.name)}/datasets/${encodeURIComponent(params.dataset)}/facets`);
+        const facettypes_res = await fetchAuthenticated(`${getBaseUrl()}/api/admin/facettypes`);
 
         return {
             facets: (await res.json())["facets"] as Facet[],
             facetTypes: (await facettypes_res.json())["facetTypes"] as string[],
-            fieldNames: (await fieldnames_res.json())["available_properties"] as string[]
+            fieldNames: []
         }
     },
     component: RouteComponent,
-})
-
+});
 
 function RouteComponent() {
     const {facets, facetTypes, fieldNames} = Route.useLoaderData()
@@ -63,43 +60,41 @@ function RouteComponent() {
 
         setSaveLoading(true)
 
-        const response = await fetchAuthenticated(`${getTenantUrl(tenant)}/api/datasets/${dataset}/facets/configuration`, {
+        const response = await fetchAuthenticated(`${getBaseUrl()}/api/admin/tenants/${encodeURIComponent(tenant.name)}/datasets/${encodeURIComponent(dataset)}/facets`, {
             method: 'PUT',
             headers: {
                 "Accept": "application/json",
                 "Content-Type": "application/json"
             },
-            body: JSON.stringify({facets: newFacets})
+            body: JSON.stringify(newFacets)
         })
 
         if (response.status === 200) {
             await router.invalidate({sync: true})
-            setHasChanges(false)
-
-            // Needed because invalidate doesn't rerender, it only changes the state values...
-            setCounter(counter + 1)
-            setFacetsList(newFacets)
+            setHasChanges(false);
+            setCounter(counter + 1);
+            setFacetsList(newFacets);
             notifications.show({
                 title: "Saved",
                 message: "Your changes to the facets have been saved.",
                 color: "green",
                 position: "top-right"
-            })
-            setSaveLoading(false)
+            });
+            setSaveLoading(false);
         } else {
             notifications.show({
                 title: "Error",
                 message: "Something went wrong",
                 color: "red",
                 position: "top-right"
-            })
-            setSaveLoading(false)
+            });
+            setSaveLoading(false);
         }
     }
 
     return <div key={counter}>
-        <Group justify={"space-between"}>
-            <h3>Facets</h3>
+        <Group justify={"space-between"} mb="md">
+            <Title order={2}>Facets</Title>
             <Button loading={saveLoading} onClick={save} disabled={!hasChanges}>Save</Button>
         </Group>
         <FacetMetadataContext value={{types: facetTypes, fieldNames: fieldNames}}>

@@ -1,0 +1,78 @@
+.header {
+    background-color: var(--mantine-color-ink-9);
+    border-bottom: none;
+    color: var(--mantine-color-white);
+}
+
+.linkSpan {
+    color: var(--mantine-color-white);
+    text-decoration: none;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+}
+
+.linkSpanSub {
+    color: var(--mantine-color-ink-2);
+    font-weight: 400;
+
+    @media (max-width: 30em) {
+        display: none;
+    }
+}
+
+.switcher {
+    color: var(--mantine-color-white);
+    padding: 4px 10px;
+    border-radius: var(--mantine-radius-sm);
+    font-size: 1.25rem;
+    font-weight: 600;
+
+    &:hover {
+        background-color: var(--mantine-color-ink-8);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--mantine-color-ink-2);
+        outline-offset: 2px;
+    }
+}
+
+.switcherPlaceholder {
+    font-weight: 400;
+    color: var(--mantine-color-ink-2);
+}
+
+.signOut {
+    color: var(--mantine-color-ink-1);
+    padding: 6px 10px;
+    border-radius: var(--mantine-radius-sm);
+    font-size: var(--mantine-font-size-sm);
+
+    &:focus-visible {
+        outline: 2px solid var(--mantine-color-ink-2);
+        outline-offset: 2px;
+    }
+
+    &:hover {
+        background-color: var(--mantine-color-ink-8);
+        color: var(--mantine-color-white);
+    }
+}
+
+.navbar {
+    padding-top: var(--mantine-spacing-md);
+}
+
+.main {
+    background-color: var(--mantine-color-gray-0);
+    min-height: 100vh;
+}
+
+.content {
+    max-width: 960px;
+}
+
+.menuLink {
+    text-decoration: none;
+}

@@ -1,11 +1,25 @@
-.title {
-    font-family: Outfit, var(--mantine-font-family);
-    font-weight: 500;
+.page {
+    min-height: 100vh;
+    background-color: var(--mantine-color-ink-9);
+}
+
+.wordmark {
+    color: var(--mantine-color-white);
+    font-size: 1.5rem;
+    font-weight: 600;
+}
+
+.wordmarkSub {
+    color: var(--mantine-color-ink-2);
+    font-weight: 400;
 }
 
 .subtitle {
     color: var(--mantine-color-dimmed);
     font-size: var(--mantine-font-size-sm);
-    text-align: center;
-    margin-top: 5px;
+    margin-top: 4px;
+}
+
+.alert {
+    margin-top: var(--mantine-spacing-md);
 }

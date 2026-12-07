@@ -7,6 +7,7 @@ import {
 import {useContext} from "react";
 import {TenantContext} from "../../../../context/TenantContext.ts";
 import {Tabs} from "@mantine/core";
+import PageHeader from "../../../../components/PageHeader.tsx";
 
 export const Route = createFileRoute('/$tenant/datasets/$dataset')({
     component: RouteComponent,
@@ -43,9 +44,9 @@ function RouteComponent() {
     const currentMatch = matches[matches.length - 1].routeId
 
     return <div>
-        <h2>Dataset: {dataset}</h2>
+        <PageHeader title={dataset} description={`Dataset in ${tenant.name}`}/>
 
-        <Tabs value={currentMatch}>
+        <Tabs value={currentMatch} mb="lg">
             <Tabs.List>
                 {tabs.map((tab) => (
                     <Tabs.Tab key={tab.name} value={tab.to} renderRoot={(props) => (

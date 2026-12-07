@@ -1,14 +1,15 @@
-import {createFileRoute, Link, useParams} from '@tanstack/react-router'
+import {createFileRoute, Link, useParams, useRouter} from '@tanstack/react-router'
 import {useForm} from "@tanstack/react-form";
 import {fetchAuthenticated} from "../../auth.ts";
 import {useEffect} from "react";
-import {Button, Card, Container, Paper, Stack, TextInput, Title} from "@mantine/core";
+import {Button, Group, Paper, Stack, TextInput} from "@mantine/core";
+import {useQueryClient} from "@tanstack/react-query";
+import {saveResponseNotification} from "../../notifications.ts";
 import {getBaseUrl} from "../../config.ts";
+import PageHeader from "../../components/PageHeader.tsx";
 
 export const Route = createFileRoute('/$tenant/edit-tenant')({
   component: RouteComponent,
-
-
 })
 
 export interface TenantValues {
@@ -18,10 +19,12 @@ export interface TenantValues {
 
 function RouteComponent() {
 
-    const params = useParams({from: '/$tenant/edit-tenant'})
-    const tenant = params.tenant
+    const params = useParams({from: '/$tenant/edit-tenant'});
+    const tenant = params.tenant;
+    const router = useRouter();
+    const queryClient = useQueryClient();
 
-    console.log('logging tenant........', tenant)
+    console.log('logging tenant........', tenant);
 
     const form = useForm({
         defaultValues: {
@@ -29,105 +32,83 @@ function RouteComponent() {
             domain: '',
         } satisfies TenantValues,
         onSubmit: async ({value}) => {
-            console.log('sending payload to backend..', JSON.stringify(value, null, 2))
+            console.log('sending payload to backend..', JSON.stringify(value, null, 2));
 
             const payload = {
                 name: value.name,
                 domain: value.domain
-            }
+            };
 
             try {
-                console.log('loggimg the valiue...', value)
-
-                const response = await fetchAuthenticated(`${getBaseUrl()}/api/admin/tenants?name=${tenant}`, {
+                console.log('loggimg the valiue...', value);
+                const response = await fetchAuthenticated(`${getBaseUrl()}/api/admin/tenants/${encodeURIComponent(tenant)}`, {
                     method:'PUT',
                     headers: {
                         'Content-Type': 'application/json',
                     },
                     body: JSON.stringify(payload)
-                })
+                });
+                saveResponseNotification(response, "Your changes to the tenant have been saved.");
                 if(!response.ok) {
-                    throw new Error('failed to save tenant')
+                    throw new Error('failed to save tenant');
                 }
-
-                const result = await response.json()
-                console.log('result', result)
+                // Show the new domain everywhere, including the tenant switcher
+                await queryClient.invalidateQueries({queryKey: ['tenants']});
+                await router.invalidate();
+                const result = await response.json();
+                console.log('result', result);
             } catch (error) {
-                console.log('error', error)
+                console.log('error', error);
             }
         }
 
     })
 
     useEffect(() => {
-        if (!tenant) return console.log('no tenant')
+        if (!tenant) {
+            return console.log('no tenant');
+        }
 
         async function getTenant() {
-
             try {
-                const response = await fetchAuthenticated(`${getBaseUrl()}/api/admin/tenants`)
-                if (!response.ok) throw new Error('tenants not found')
-
-                // const data: TenantValues = await response.json()
-
-                const json: {tenants: TenantValues[]} = await response.json()
-                console.log('API response', json)
-
-                const tenantsList = json.tenants
-
-                const currentTenant = tenantsList.find((t) => t.name === tenant)
-
-                if (!currentTenant) throw new Error('tenant not found')
-
-                form.setFieldValue('name', currentTenant.name)
-                form.setFieldValue('domain', currentTenant.domain)
+                const response = await fetchAuthenticated(`${getBaseUrl()}/api/admin/tenants/${encodeURIComponent(tenant)}`)
+                if (!response.ok) {
+                    throw new Error('tenant not found');
+                }
+                const currentTenant: TenantValues = await response.json();
+                form.setFieldValue('name', currentTenant.name);
+                form.setFieldValue('domain', currentTenant.domain);
             }
             catch(error) {
-                console.error('error loading tenant', error)
+                console.error('error loading tenant', error);
             }
         }
-        getTenant()
-
-    }, [tenant, form])
+        getTenant();
+    }, [tenant, form]);
 
   return (
 
-      <Container size={600} my="lg">
-          <Paper bd="1px solid var(--mantine-color-gray-5)" p="md" radius="xl">
+      <>
+          <PageHeader title="Edit tenant"/>
+          <Paper maw={560}>
               <form onSubmit={(e) => {
                   e.preventDefault();
                   e.stopPropagation()
                   form.handleSubmit()
-              }}
-              >
-                  <Stack gap="sm">
-                      <Title order={1} size="xl">
-                          edit tenant:
-                      </Title>
-
+              }}>
+                  <Stack gap="md">
                       <form.Field
                           name="name"
-                          validators={{
-                              onChange: ({value}) =>
-                                  !/^[a-z_-]*$/.test(value)
-                                      ? 'only lowercase, underscores and hyphens allowed'
-                                      : undefined
-                          }}
                           children={(field) => (
                               <TextInput
-                                  label="tenant name (only lowercase, underscores and hyphens allowed)"
-                                  required
+                                  label="Name"
+                                  description="The name is also the name of the tenant's database, so it cannot be changed."
+                                  readOnly
+                                  variant="filled"
                                   value={field.state.value ?? ''}
-                                  error={field.state.meta.errors.join(',')}
-                                  onChange={(e) => {
-                                      const newValue = e.target.value;
-
-                                      if (/^[a-z_-]*$/.test(newValue)) {
-                                          field.handleChange(newValue)}}}
                               />
                           )}
                       />
-
 
                       <form.Field
                           name="domain"
@@ -139,7 +120,8 @@ function RouteComponent() {
                           }}
                           children={(field) => (
                               <TextInput
-                                  label="tenant domain (only lowercase and dots allowed)"
+                                  label="Domain"
+                                  description="Lowercase letters and dots only."
                                   required
                                   value={field.state.value ?? ''}
                                   error={field.state.meta.errors.join(',')}
@@ -152,34 +134,13 @@ function RouteComponent() {
                           )}
                       />
 
-
-                      <Button type="submit" mt="md">
-                          Save
-                      </Button>
+                      <Group>
+                          <Button type="submit">Save changes</Button>
+                          <Button renderRoot={(props) => <Link {...props} to="/$tenant" params={{tenant}}/>} variant="default">Cancel</Button>
+                      </Group>
                   </Stack>
               </form>
-
           </Paper>
-
-          <Stack gap="sm">
-              <Card
-                  // withBorder
-                  // padding="sm"
-                  // radius="xs"
-                  component={Link}
-                  to="/"
-              >
-
-                  <Button size="xs" mt="md">
-                      return home
-
-                  </Button>
-              </Card>
-          </Stack>
-
-      </Container>
-
-
-
+      </>
   )
 }

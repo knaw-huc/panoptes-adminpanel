@@ -1,65 +1,41 @@
+// Mantine's styles must load before any component CSS modules, or they override them
 import '@mantine/core/styles.css';
 import '@mantine/notifications/styles.css'
 import '@mantine/code-highlight/styles.css';
-import './index.scss'
+import './index.scss';
 import ReactDOM from 'react-dom/client'
-import {createRouter, RouterProvider} from '@tanstack/react-router'
-import {routeTree} from './routeTree.gen'
-import {QueryClient, QueryClientProvider} from "@tanstack/react-query";
+import {RouterProvider} from '@tanstack/react-router'
+import {QueryClientProvider} from "@tanstack/react-query";
 import {MantineProvider} from "@mantine/core";
 import {Notifications} from "@mantine/notifications";
-import {CodeHighlightAdapterProvider, createShikiAdapter} from "@mantine/code-highlight";
+import {CodeHighlightAdapterProvider} from "@mantine/code-highlight";
+import {getRouter, queryClient} from "./router.tsx";
+import {shikiAdapter} from "./shiki.ts";
+import {theme} from "./theme.ts";
+import AuthContextProvider, {useAuth} from "./context/AuthContextProvider.tsx";
 
+const router = getRouter();
 
-const queryClient = new QueryClient()
-
-// Set up a Router instance
-const router = createRouter({
-    routeTree,
-    context: {
-        queryClient: queryClient,
-        tenant: undefined!
-    },
-    defaultPreload: 'intent',
-    defaultStaleTime: 5000,
-    scrollRestoration: true,
-})
-
-// Register things for typesafety
-declare module '@tanstack/react-router' {
-    interface Register {
-        router: typeof router
-    }
+function InnerApp() {
+    const auth = useAuth();
+    return <RouterProvider router={router} context={{auth}} />;
 }
-
-const rootElement = document.getElementById('app')!
-
-// Shiki requires async code to load the highlighter
-async function loadShiki() {
-    const { createHighlighter } = await import('shiki');
-    return await createHighlighter({
-        langs: ['tsx', 'scss', 'html', 'bash', 'json'],
-        // You can load supported themes here
-        themes: [],
-    });
-}
-
-const shikiAdapter = createShikiAdapter(loadShiki);
 
 function App() {
-    return <QueryClientProvider client={queryClient}>
-        <MantineProvider>
+    return (<QueryClientProvider client={queryClient}>
+        <MantineProvider theme={theme}>
             <CodeHighlightAdapterProvider adapter={shikiAdapter}>
                 <Notifications />
-                <RouterProvider router={router} />
+                <AuthContextProvider>
+                    <InnerApp />
+                </AuthContextProvider>
             </CodeHighlightAdapterProvider>
         </MantineProvider>
-    </QueryClientProvider>
+    </QueryClientProvider>);
 }
 
-if (!rootElement.innerHTML) {
-    const root = ReactDOM.createRoot(rootElement)
-    root.render(
-        <App />
-    )
+const rootElement = document.getElementById('root')!;
+if (!rootElement) {
+    throw new Error('Missing #root element')
 }
+ReactDOM.createRoot(rootElement).render(<App/>);

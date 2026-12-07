@@ -1,10 +1,11 @@
 import {createFileRoute, Link} from '@tanstack/react-router'
 import {useForm} from "@tanstack/react-form";
-import {Alert, Button, Card, Container, Paper, Stack, TextInput, Title} from "@mantine/core";
-import {useMutation} from "@tanstack/react-query";
+import {Alert, Button, Group, Paper, Stack, TextInput} from "@mantine/core";
+import {useMutation, useQueryClient} from "@tanstack/react-query";
 import {fetchAuthenticated} from "../auth.ts";
 import {getBaseUrl} from "../config.ts";
 import {applyGenericError, applyServerErrors, errorToMessage, HttpError} from "../error/errorHandling.ts";
+import PageHeader from "../components/PageHeader.tsx";
 
 // Regular expressions for domain name and tenant name
 const DOMAIN_RE = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,63}|xn--[a-z0-9-]{1,59})$/i;
@@ -34,7 +35,12 @@ async function createTenant(payload: TenantValues) {
 
 // eslint-disable-next-line react-refresh/only-export-components
 const CreateTenantComponent = () => {
-    const mutation = useMutation({ mutationFn: createTenant });
+    const queryClient = useQueryClient();
+    const mutation = useMutation({
+        mutationFn: createTenant,
+        // Refresh the tenant switcher in the header
+        onSuccess: () => queryClient.invalidateQueries({queryKey: ['tenants']}),
+    });
     const form = useForm({
             defaultValues: {
                 name: '',
@@ -62,18 +68,15 @@ const CreateTenantComponent = () => {
     )
 
     return (
-        <Container size={600} my="lg">
-            <Paper bd="1px solid var(--mantine-color-gray-5)" p="md" radius="xl">
+        <>
+            <PageHeader title="Create tenant"/>
+            <Paper maw={560}>
                 <form onSubmit={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
                     form.handleSubmit();
                 }}>
-                    <Stack gap="sm">
-                        <Title order={1} size="xl">
-                            Create a new tenant:
-                        </Title>
-
+                    <Stack gap="md">
                         {/*
                           In general, Tanstack Forms handles errors pretty strangely.
                           The authors of Tanstack even admit to this:
@@ -93,7 +96,9 @@ const CreateTenantComponent = () => {
                         </form.Subscribe>
 
                         {/* Perhaps we might use errors.length here too? I'm not sure currently */}
-                        {mutation.isSuccess && <Alert color='green' title='Tenant created successfully'/>}
+                        {mutation.isSuccess && <Alert color='green' title='Tenant created'>
+                            <Link to="/$tenant" params={{tenant: mutation.data.name}}>Open {mutation.data.name}</Link> to add datasets.
+                        </Alert>}
 
                         <form.Field
                             name="name"
@@ -103,7 +108,8 @@ const CreateTenantComponent = () => {
                             }}
                             children={(field) => (
                                 <TextInput
-                                    label="Tenant name (only lowercase, underscores and hyphens allowed)"
+                                    label="Name"
+                                    description="Lowercase letters, underscores and hyphens. Also the name of its database, so it cannot be changed later."
                                     required
                                     value={field.state.value ?? ''}
                                     error={field.state.meta.errors.join(',')}
@@ -121,7 +127,8 @@ const CreateTenantComponent = () => {
                             }}
                             children={(field) => (
                                 <TextInput
-                                    label="Tenant domain name"
+                                    label="Domain"
+                                    description="The domain the tenant's search portal is served on, e.g. search.example.org"
                                     required
                                     value={field.state.value ?? ''}
                                     error={field.state.meta.errors.join(',')}
@@ -132,24 +139,14 @@ const CreateTenantComponent = () => {
                             )}
                         />
 
-                        {/* We disable or enable the button based on whether the form state thinks we can submit */}
                         <form.Subscribe selector={(s) => s.canSubmit}>
                             {(canSubmit) =>
-                                (<Button type="submit" mt="md" disabled={!canSubmit}>Save</Button>)}
+                                (<Group><Button type="submit" disabled={!canSubmit}>Create tenant</Button></Group>)}
                         </form.Subscribe>
                     </Stack>
                 </form>
             </Paper>
-
-            <Stack gap="sm">
-                <Card component={Link} to="/">
-                    <Button size="xs" mt="md">
-                        Home
-                    </Button>
-                </Card>
-            </Stack>
-        </Container>
-
+        </>
     )
 }
 

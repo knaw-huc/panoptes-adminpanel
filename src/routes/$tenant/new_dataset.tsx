@@ -2,9 +2,12 @@ import {createFileRoute} from '@tanstack/react-router'
 import {useForm} from '@tanstack/react-form'
 import {SettingsForm} from "../../components/SettingsForm.tsx";
 import type {DatasetFormValues} from "../../types/datasets.ts";
-import {getTenantUrl} from "../../config.ts";
+import {getBaseUrl} from "../../config.ts";
+import {fetchAuthenticated} from "../../auth.ts";
 import {useContext} from "react";
 import {TenantContext} from "../../context/TenantContext.ts";
+import {notifications} from "@mantine/notifications";
+import PageHeader from "../../components/PageHeader.tsx";
 export const Route = createFileRoute('/$tenant/new_dataset')({
     component: RouteComponent,
 })
@@ -36,9 +39,6 @@ function RouteComponent() {
             metadata: {}
         } satisfies DatasetFormValues,
         onSubmit: async ({value}) => {
-
-            console.log('sending payload to backend..', JSON.stringify(value, null, 2))
-
             const payload = {
                 name: value.name,
                 tenant_name: value.tenant_name,
@@ -50,35 +50,35 @@ function RouteComponent() {
             }
 
             try {
-                console.log('logging the value', value)
-
-                const response = await fetch(`${getTenantUrl(tenant)}/api/datasets`,{
+                const response = await fetchAuthenticated(`${getBaseUrl()}/api/admin/tenants/${encodeURIComponent(tenant.name)}/datasets`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
                     },
-                    // body: JSON.stringify(value)
                     body: JSON.stringify(payload),
-                })
-
+                });
                 if (!response.ok) {
-                    throw new Error('failed to save dataset')
+                    throw new Error('Failed to save dataset');
                 }
-
-                const result = await response.json()
-                console.log('Success', result)
-
-            }
-
-            catch (error) {
-                console.log('error:', error)
-
+                notifications.show({
+                    title: "Dataset created",
+                    message: `Dataset '${value.name}' was created successfully.`,
+                    color: "green",
+                    position: "top-right"
+                });
+            } catch (error) {
+                notifications.show({
+                    title: "Dataset not created",
+                    message: `An error occurred while creating dataset: ${error}`,
+                    color: "red",
+                    position: "top-right"
+                });
             }
         }
     })
 
-    return (
-        <SettingsForm
-        form={form}/>
-    )
+    return (<>
+        <PageHeader title="Add dataset" description={`Adds a dataset to ${tenant.name}. Configure its facets and properties after saving.`}/>
+        <SettingsForm form={form}/>
+    </>);
 }

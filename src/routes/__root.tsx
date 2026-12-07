@@ -1,27 +1,29 @@
-import * as React from 'react'
-import {Outlet, createRootRouteWithContext} from '@tanstack/react-router'
+import {Outlet, createRootRouteWithContext, useMatchRoute} from '@tanstack/react-router'
 import type {QueryClient} from "@tanstack/react-query";
 import type {Tenant} from "../types/tenants.ts";
+import AppLayout from "../components/AppLayout.tsx";
+import type {AuthState} from "../context/AuthContext.ts";
 
 interface RouterContext {
     queryClient: QueryClient,
-    tenant: Tenant
+    tenant: Tenant,
+    auth: AuthState,
 }
 
 export const Route = createRootRouteWithContext<RouterContext>()({
-  component: RootComponent,
-
-    // errorComponent: () => (
-    //     <div style={{ padding: 40, textAlign: "center" }}>
-    //         <h2>Network connection error. Check whether the domain is configured. </h2>
-    //     </div>
-    // )
-})
+  component: RootComponent
+});
 
 function RootComponent() {
+  const matchRoute = useMatchRoute()
+
+  if (matchRoute({to: '/login'})) {
+    return <Outlet />
+  }
+
   return (
-    <React.Fragment>
+    <AppLayout>
       <Outlet />
-    </React.Fragment>
-  )
+    </AppLayout>
+  );
 }

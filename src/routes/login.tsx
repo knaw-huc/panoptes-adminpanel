@@ -1,7 +1,7 @@
 import {createFileRoute, useNavigate} from '@tanstack/react-router'
 import {useState} from "react";
-import {getBaseUrl} from "../config.ts";
-import {Button, Checkbox, Container, Paper, PasswordInput, Text, TextInput, Title} from "@mantine/core";
+import {useAuth} from "../context/AuthContextProvider.tsx";
+import {Alert, Button, Checkbox, Container, Paper, PasswordInput, Text, TextInput, Title} from "@mantine/core";
 
 import classes from './login.module.css'
 
@@ -17,22 +17,14 @@ function RouteComponent() {
     const [error, setError] = useState('')
     const message = localStorage.getItem("login_message")
     const navigate = useNavigate();
+    const auth = useAuth();
 
     async function handleSubmit(e: { preventDefault: () => void; }) {
-        e.preventDefault()
+        e.preventDefault();
 
-        const data = new FormData();
-        data.append("username", username)
-        data.append("password", password)
-
-        const response = await fetch(`${getBaseUrl()}/api/auth/token`, {
-            method: 'POST',
-            body: data
-        })
-
-        const json = await response.json()
-
-        if (response.status === 401) {
+        try {
+            await auth.login(username, password);
+        } catch {
             setError("Invalid username or password")
             return false;
         }
@@ -43,40 +35,31 @@ function RouteComponent() {
             localStorage.removeItem("remembered_user")
         }
 
-        localStorage.setItem("token", json.access_token)
-        localStorage.setItem("refresh", json.refresh_token)
-
         const redirect = localStorage.getItem("login_redirect")
 
         localStorage.removeItem("login_message")
         if (redirect) {
             localStorage.removeItem("login_redirect")
-            navigate({
-                to: redirect
-            })
+            navigate({ to: redirect });
             return false;
         }
-        navigate({
-            to: "/"
-        })
+        navigate({ to: "/" });
     }
-    return <Container size={420} my={40}>
-        <Title ta={"center"} className={classes.title}>
-            Panoptes Admin
-        </Title>
-        <Text className={classes.subtitle}>
-            {message}
-        </Text>
 
-        <Paper withBorder shadow={"sm"} p={22} mt={30} radius={"md"}>
-            <form onSubmit={handleSubmit}>
-                <TextInput value={username} onChange={e => setUsername(e.target.value)} label={"Username"} placeholder={"jan_janssen"} required radius={"md"} />
-                <PasswordInput value={password} onChange={e => setPassword(e.target.value)} label={"Password"} placeholder={"Your Password"} required mt={"md"} radius={"md"} />
-                <Checkbox mt="md" label="Remember username" checked={remember} onChange={e => setRemember(e.currentTarget.checked)} />
-
-                <Text>{error}</Text>
-                <Button type={"submit"} fullWidth mt={"xl"} radius={"md"}>Sign in</Button>
-            </form>
-        </Paper>
-    </Container>
+    return <div className={classes.page}>
+        <Container size={400} pt={96}>
+            <Text className={classes.wordmark}>Panoptes <span className={classes.wordmarkSub}>admin</span></Text>
+            <Paper mt="lg" p="xl" shadow="md" withBorder={false}>
+                <Title order={1} size="h2">Sign in</Title>
+                {message && <Text className={classes.subtitle}>{message}</Text>}
+                <form onSubmit={handleSubmit}>
+                    <TextInput value={username} onChange={e => setUsername(e.target.value)} label={"Username"} required mt={"lg"} autoComplete="username" />
+                    <PasswordInput value={password} onChange={e => setPassword(e.target.value)} label={"Password"} required mt={"md"} autoComplete="current-password" />
+                    <Checkbox mt="md" label="Remember username" checked={remember} onChange={e => setRemember(e.currentTarget.checked)} />
+                    {error && <Alert color='red' className={classes.alert}>{error}</Alert>}
+                    <Button type={"submit"} fullWidth mt={"xl"}>Sign in</Button>
+                </form>
+            </Paper>
+        </Container>
+    </div>
 }
