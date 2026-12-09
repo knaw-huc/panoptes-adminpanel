@@ -4,6 +4,7 @@ import {fetchAuthenticated} from "../../auth.ts";
 import {useEffect} from "react";
 import {Button, Card, Container, Paper, Stack, TextInput, Title} from "@mantine/core";
 import {getBaseUrl} from "../../config.ts";
+import {actionErrorNotification, responseErrorMessage, saveResponseNotification} from "../../notifications.ts";
 
 export const Route = createFileRoute('/$tenant/edit-tenant')({
   component: RouteComponent,
@@ -29,16 +30,12 @@ function RouteComponent() {
             domain: '',
         } satisfies TenantValues,
         onSubmit: async ({value}) => {
-            console.log('sending payload to backend..', JSON.stringify(value, null, 2))
-
             const payload = {
                 name: value.name,
                 domain: value.domain
             }
 
             try {
-                console.log('loggimg the valiue...', value)
-
                 const response = await fetchAuthenticated(`${getBaseUrl()}/api/admin/tenants?name=${tenant}`, {
                     method:'PUT',
                     headers: {
@@ -46,14 +43,10 @@ function RouteComponent() {
                     },
                     body: JSON.stringify(payload)
                 })
-                if(!response.ok) {
-                    throw new Error('failed to save tenant')
-                }
 
-                const result = await response.json()
-                console.log('result', result)
+                await saveResponseNotification(response, `Tenant "${value.name}" has been updated.`)
             } catch (error) {
-                console.log('error', error)
+                actionErrorNotification(error)
             }
         }
 
@@ -66,7 +59,7 @@ function RouteComponent() {
 
             try {
                 const response = await fetchAuthenticated(`${getBaseUrl()}/api/admin/tenants`)
-                if (!response.ok) throw new Error('tenants not found')
+                if (!response.ok) throw new Error(await responseErrorMessage(response))
 
                 // const data: TenantValues = await response.json()
 
@@ -83,7 +76,7 @@ function RouteComponent() {
                 form.setFieldValue('domain', currentTenant.domain)
             }
             catch(error) {
-                console.error('error loading tenant', error)
+                actionErrorNotification(error)
             }
         }
         getTenant()

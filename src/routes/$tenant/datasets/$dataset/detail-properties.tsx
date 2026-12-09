@@ -5,9 +5,9 @@ import {getTenantUrl} from "../../../../config.ts";
 import {type SortableItem, SortableList} from "../../../../components/sortableList/SortableList.tsx";
 import {DetailPropertyData} from "../../../../components/detail-properties/DetailPropertyData.tsx";
 import {useContext, useState} from "react";
-import {Button, Group} from "@mantine/core";
+import {Button, Group, Title} from "@mantine/core";
 import {TenantContext} from "../../../../context/TenantContext.ts";
-import {saveResponseNotification} from "../../../../notifications.ts";
+import {actionErrorNotification, responseErrorMessage, saveResponseNotification} from "../../../../notifications.ts";
 
 interface LoaderData {
     detailProperties: DetailProperty[]
@@ -20,6 +20,9 @@ export const Route = createFileRoute(
         const tenant = context.tenant
         console.log(context)
         const res = await fetchAuthenticated(`${getTenantUrl(tenant)}/api/datasets/${params.dataset}/detail-properties`)
+        if (!res.ok) {
+            throw new Error(`Could not load the detail properties for "${params.dataset}": ${await responseErrorMessage(res)}`)
+        }
 
         return {
             detailProperties: (await res.json())["detail_properties"] as DetailProperty[],
@@ -46,39 +49,43 @@ function RouteComponent() {
     async  function save() {
         setSaveLoading(true)
 
-        const newProperties = properties
-            .filter((f: DetailProperty) => f.deleted !== true)
-            .map((f: DetailProperty, i: number) => {
-                const config = typeof f.config === "string" ? JSON.parse(f.config) : f.config
-                return {...f, config, order: i, dataset_name: dataset, new: undefined}
+        try {
+            const newProperties = properties
+                .filter((f: DetailProperty) => f.deleted !== true)
+                .map((f: DetailProperty, i: number) => {
+                    const config = typeof f.config === "string" ? JSON.parse(f.config) : f.config
+                    return {...f, config, order: i, dataset_name: dataset, new: undefined}
+                })
+
+            const response = await fetchAuthenticated(`${getTenantUrl(tenant)}/api/datasets/${dataset}/detail-properties`, {
+                method: 'PUT',
+                headers: {
+                    "Accept": "application/json",
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({detailProperties: newProperties})
             })
 
-        const response = await fetchAuthenticated(`${getTenantUrl(tenant)}/api/datasets/${dataset}/detail-properties`, {
-            method: 'PUT',
-            headers: {
-                "Accept": "application/json",
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({detailProperties: newProperties})
-        })
+            await saveResponseNotification(response, "Your changes to the detail properties have been saved.")
 
-        saveResponseNotification(response, "Your changes to the detail properties have been saved.")
+            if (response.status === 200) {
+                await router.invalidate({sync: true})
+                setHasChanges(false)
 
-        if (response.status === 200) {
-            await router.invalidate({sync: true})
-            setHasChanges(false)
-
-            // Needed because invalidate doesn't rerender, it only changes the state values...
-            // setCounter(counter + 1)
-            setProperties(newProperties)
+                // Needed because invalidate doesn't rerender, it only changes the state values...
+                // setCounter(counter + 1)
+                setProperties(newProperties)
+            }
+        } catch (error) {
+            actionErrorNotification(error)
+        } finally {
+            setSaveLoading(false)
         }
-
-        setSaveLoading(false)
     }
 
     return <div>
         <Group justify={"space-between"}>
-            <h3>Detail Properties</h3>
+            <Title order={2}>Detail Properties</Title>
             <Button loading={saveLoading} onClick={save} disabled={!hasChanges}>Save</Button>
         </Group>
 

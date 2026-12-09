@@ -3,11 +3,14 @@ import {useForm} from "@tanstack/react-form";
 import {Button, Card, Container, Paper, Stack, TextInput, Title} from "@mantine/core";
 import {fetchAuthenticated} from "../auth.ts";
 import {getBaseUrl} from "../config.ts";
+import {actionErrorNotification, saveResponseNotification} from "../notifications.ts";
+
+const DOMAIN_RE = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,63}|xn--[a-z0-9-]{1,59})$/i;
+const NAME_RE = /^[a-z_-]*$/;
 
 export interface TenantValues {
     name: string
     domain: string
-
 }
 
 export const Route = createFileRoute('/create-tenant')({
@@ -21,16 +24,12 @@ function RouteComponent() {
                 domain: '',
             } satisfies TenantValues,
             onSubmit: async ({value}) => {
-                console.log('sending to backend....', JSON.stringify(value, null, 2))
-
                 const payload = {
                     name: value.name,
                     domain: value.domain
                 }
 
                 try {
-                    console.log('logging the payload....', payload)
-
                     const response = await fetchAuthenticated(`${getBaseUrl()}/api/admin/tenants`, {
                         method: 'POST',
                         headers: {
@@ -39,14 +38,9 @@ function RouteComponent() {
                         body: JSON.stringify(payload),
                     })
 
-                    if (!response.ok) {
-                        throw new Error('......failed to save tenant......')
-                    }
-
-                    const result = await response.json()
-                    console.log('succes', result)
+                    await saveResponseNotification(response, `Tenant "${value.name}" has been created.`)
                 } catch (error) {
-                    console.log('error:....', error)
+                    actionErrorNotification(error)
                 }
             }
         }
@@ -81,9 +75,8 @@ function RouteComponent() {
                             name="name"
                             validators={{
                                 onChange: ({value}) =>
-                                    !/^[a-z_-]*$/.test(value)
-                                        ? 'only lowercase, underscores and hyphens allowed'
-                                        : undefined
+                                    !NAME_RE.test(value) ? 'only lowercase, underscores and hyphens allowed'
+                                                : undefined
                             }}
                             children={(field) => (
                                 <TextInput
@@ -92,10 +85,8 @@ function RouteComponent() {
                                     value={field.state.value ?? ''}
                                     error={field.state.meta.errors.join(',')}
                                     onChange={(e) => {
-                                        const newValue = e.target.value;
-
-                                        if (/^[a-z_-]*$/.test(newValue)) {
-                                        field.handleChange(newValue)}}}
+                                        field.handleChange(e.target.value);
+                                    }}
                                 />
                             )}
                         />
@@ -110,14 +101,12 @@ function RouteComponent() {
                         {/*            onChange={(e) => field.handleChange(e.target.value)}*/}
                         {/*        />*/}
                         {/*    )}/>*/}
-
                         <form.Field
                             name="domain"
                             validators={{
                                 onChange: ({value}) =>
-                                    !/^[a-z_-]*$/.test(value)
-                                        // ? 'only lowercase and dots allowed'
-                                        // : undefined
+                                    !DOMAIN_RE.test(value) ? 'only lowercase and dots allowed'
+                                                : undefined
                             }}
                             children={(field) => (
                                 <TextInput
@@ -126,28 +115,16 @@ function RouteComponent() {
                                     value={field.state.value ?? ''}
                                     error={field.state.meta.errors.join(',')}
                                     onChange={(e) => {
-                                        const newValue = e.target.value;
-
-                                        if (/^[a-z.]*$/.test(newValue)) {
-                                            field.handleChange(newValue)}}}
+                                        field.handleChange(e.target.value);
+                                    }}
                                 />
                             )}
                         />
-
-
-                                <Button type="submit" mt="md">
-                                    Save
-
-                                </Button>
-
-
-
-
+                        <Button type="submit" mt="md">
+                            Save
+                        </Button>
                     </Stack>
-
-
                 </form>
-
             </Paper>
 
             <Stack gap="sm">

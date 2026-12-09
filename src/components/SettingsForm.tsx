@@ -1,12 +1,10 @@
-// import {createFileRoute, Link, useParams} from '@tanstack/react-router'
-// import {useForm} from "@tanstack/react-form";
-// import {JSX, useEffect} from "react";
-import {Autocomplete, Button, Container, Group, Paper, Select, Stack, Switch, TextInput} from "@mantine/core";
+import {Autocomplete, Button, Container, Group, Paper, Select, Stack, Switch, Text, TextInput} from "@mantine/core";
 import type {ReactFormExtendedApi} from "@tanstack/react-form";
 import {useQuery} from "@tanstack/react-query";
 import {fetchAuthenticated} from "../auth.ts";
 import type {DatasetFormValues} from "../types/datasets.ts";
 import {getBaseUrl} from "../config.ts";
+import {responseErrorMessage} from "../notifications.ts";
 
 type SettingsFormProps = {
     form: ReactFormExtendedApi<DatasetFormValues, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined>;
@@ -14,26 +12,22 @@ type SettingsFormProps = {
 
 const fetchESIndices = async (): Promise<string[]> => {
     const result = await fetchAuthenticated(`${getBaseUrl()}/api/admin/indices`)
+    if (!result.ok) {
+        throw new Error(await responseErrorMessage(result))
+    }
     const data = await result.json();
-    console.log("api response.......", data);
 
-    // return result.json() // add promise?
     return data.indices as string[];
 
 }
 
-export function SettingsForm(
-    {form}: SettingsFormProps) {
-
+export function SettingsForm({form}: SettingsFormProps) {
     const indicesResult = useQuery({
         queryKey: ['indices'],
         queryFn: fetchESIndices,
     })
-
     const indices = indicesResult.data;
-
     return (
-
         <Container size={600} my="lg">
             <Paper bd="1px solid var(--mantine-color-gray-5)" p="md" radius="xl">
                 <form
@@ -41,11 +35,9 @@ export function SettingsForm(
                         e.preventDefault()
                         e.stopPropagation()
                         form.handleSubmit()
-                    }}
-                >
-
+                    }}>
                     <Stack gap="sm">
-                        {/*name*/}
+                        {/*Name*/}
                         <form.Field
                             name="name"
                             children={(field) => (
@@ -53,11 +45,12 @@ export function SettingsForm(
                                     label="name"
                                     required
                                     value={field.state.value}
-                                    onChange={(e) => field.handleChange(e.target.value)}
+                                    onChange={(e) =>
+                                                        field.handleChange(e.target.value)}
                                 />
                             )}
                         />
-
+                        {/* tenant_name */}
                         <form.Field
                             name="tenant_name"
                             children={(field) => (
@@ -65,11 +58,12 @@ export function SettingsForm(
                                     label="tenant_name"
                                     // required
                                     value={field.state.value}
-                                    onChange={(e) => field.handleChange(e.target.value)}
+                                    onChange={(e) =>
+                                                    field.handleChange(e.target.value)}
                                 />
                             )}
                         />
-
+                        {/*detail id*/}
                         <form.Field
                             name="detail_id"
                             children={(field) => (
@@ -77,11 +71,11 @@ export function SettingsForm(
                                     label="detail_id"
                                     required
                                     value={field.state.value}
-                                    onChange={(e) => field.handleChange(e.target.value)}
+                                    onChange={(e) =>
+                                                    field.handleChange(e.target.value)}
                                 />
                             )}
                         />
-
                         {/*data type*/}
                         <form.Field
                             name="data_type"
@@ -97,7 +91,6 @@ export function SettingsForm(
                                     />
 
                                     {/*show data configuration only when 'cmdi' is selected*/}
-
                                     {field.state.value === 'cmdi' && (
                                         <Stack gap="sm" mt="sm">
                                             <Paper bd="1px solid var(--mantine-color-gray-2)" p="md" radius="md">
@@ -108,18 +101,19 @@ export function SettingsForm(
                                                         <TextInput
                                                             label="id property"
                                                             value={sub.state.value}
-                                                            onChange={(e) => sub.handleChange(e.target.value)}
+                                                            onChange={(e) =>
+                                                                        sub.handleChange(e.target.value)}
                                                         />
                                                     )}
                                                 />
-
                                                 <form.Field
                                                     name="data_configuration.base_url"
                                                     children={(sub) => (
                                                         <TextInput
                                                             label="base url"
                                                             value={sub.state.value}
-                                                            onChange={(e) => sub.handleChange(e.target.value)}
+                                                            onChange={(e) =>
+                                                                            sub.handleChange(e.target.value)}
                                                         />
                                                     )}
                                                 />
@@ -171,15 +165,10 @@ export function SettingsForm(
                                                                             />
                                                                         )}
                                                                     />
-
-
                                                                 </Stack>
                                                             )}
                                                         </Stack>
-
                                                     )}
-
-
                                                 />
 
                                                 <form.Field
@@ -213,23 +202,15 @@ export function SettingsForm(
                                                                                 label="auth password"
                                                                                 value={sub.state.value}
                                                                                 onChange={(e) => sub.handleChange(e.target.value)}
-
                                                                             />
                                                                         )}
                                                                     />
-
-
                                                                 </Stack>
                                                             )}
                                                         </Stack>
-
                                                     )}
-
-
                                                 />
-
                                             </Paper>
-
                                         </Stack>
                                     )}
                                 </>
@@ -296,23 +277,22 @@ export function SettingsForm(
                                     placeholder="select an index"
                                     value={field.state.value ?? ""}
                                     onChange={(value) => field.handleChange(value)}
-                                    data={indices?.map((indexName, indexId) => ({
-                                        value: indexName, label: `${indexId}:${indexName}`,
-                                    })) ?? []}
+                                    data={indices ?? []}
 
                                 />
                             )}
                         />
+                        {indicesResult.error && (
+                            <Text c="red" size="sm">Could not load the ES indices: {indicesResult.error.message}</Text>
+                        )}
 
                         {/*metadata array*/}
                         <form.Field
                             name="metadata"
                             // mode="array"
                             children={(field) => {
-
                                 // const metadataValues = Array.isArray(field.state.value) ? field.state.value : [];
                                 const entries = Object.entries(field.state.value);
-
                                 return (
                                     <Stack gap="xs">
                                         <Group>
@@ -324,13 +304,10 @@ export function SettingsForm(
                                                     const current = field.state.value;
                                                     const newKey = `key_${Object.keys(current).length + 1}`;
                                                     field.handleChange({...current, [newKey]: ''})
-                                                }}
-                                            >
+                                                }}>
                                                 add row
                                             </Button>
                                         </Group>
-
-
                                         {
                                             entries.map(([key, val], index) => (
                                                 <Group key={index} grow>

@@ -6,10 +6,19 @@ import ReactDOM from 'react-dom/client'
 import {createRouter, RouterProvider} from '@tanstack/react-router'
 import {routeTree} from './routeTree.gen'
 import {QueryClient, QueryClientProvider} from "@tanstack/react-query";
-import {MantineProvider} from "@mantine/core";
+import {MantineProvider, createTheme} from "@mantine/core";
 import {Notifications} from "@mantine/notifications";
 import {CodeHighlightAdapterProvider, createShikiAdapter} from "@mantine/code-highlight";
 
+
+const theme = createTheme({
+    primaryColor: 'cyan',
+    primaryShade: {light: 8, dark: 5},
+    defaultRadius: 'md',
+    headings: {
+        fontFamily: "Outfit, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+    },
+})
 
 const queryClient = new QueryClient()
 
@@ -48,7 +57,7 @@ const shikiAdapter = createShikiAdapter(loadShiki);
 
 function App() {
     return <QueryClientProvider client={queryClient}>
-        <MantineProvider>
+        <MantineProvider theme={theme}>
             <CodeHighlightAdapterProvider adapter={shikiAdapter}>
                 <Notifications />
                 <RouterProvider router={router} />

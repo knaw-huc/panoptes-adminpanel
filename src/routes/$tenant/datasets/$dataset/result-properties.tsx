@@ -5,10 +5,10 @@ import {type SortableItem, SortableList} from "../../../../components/sortableLi
 import {useContext, useState} from "react";
 import type {ResultProperty} from "../../../../types/properties.ts";
 import {ResultPropertyData} from "../../../../components/result-properties/ResultPropertyData.tsx";
-import {JsonViewer} from "@mantine/code-highlight";
-import {Button, Group} from "@mantine/core";
+import {Button, Group, Title} from "@mantine/core";
 import {TenantContext} from "../../../../context/TenantContext.ts";
-import {saveResponseNotification} from "../../../../notifications.ts";
+import {actionErrorNotification, responseErrorMessage, saveResponseNotification} from "../../../../notifications.ts";
+import {JsonViewer} from "@mantine/code-highlight";
 
 interface LoaderData {
     resultProperties: ResultProperty[]
@@ -22,6 +22,9 @@ export const Route = createFileRoute(
         const tenant = context.tenant
         console.log(context)
         const res = await fetchAuthenticated(`${getTenantUrl(tenant)}/api/datasets/${params.dataset}/result-properties`)
+        if (!res.ok) {
+            throw new Error(`Could not load the result properties for "${params.dataset}": ${await responseErrorMessage(res)}`)
+        }
 
         const example_res = await fetchAuthenticated(`${getTenantUrl(tenant)}/api/datasets/${params.dataset}/search`, {
             method: 'POST',
@@ -58,33 +61,37 @@ function RouteComponent() {
     async function save() {
         setSaveLoading(true)
 
-        const newProperties = properties
-            .filter((f: ResultProperty) => f.deleted !== true)
-            .map((f: ResultProperty, i: number) => {
-                return {...f, order: i, dataset_name: dataset, new: undefined}
+        try {
+            const newProperties = properties
+                .filter((f: ResultProperty) => f.deleted !== true)
+                .map((f: ResultProperty, i: number) => {
+                    return {...f, order: i, dataset_name: dataset, new: undefined}
+                })
+
+            const response = await fetchAuthenticated(`${getTenantUrl(tenant)}/api/datasets/${dataset}/result-properties`, {
+                method: 'PUT',
+                headers: {
+                    "Accept": "application/json",
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({resultProperties: newProperties})
             })
 
-        const response = await fetchAuthenticated(`${getTenantUrl(tenant)}/api/datasets/${dataset}/result-properties`, {
-            method: 'PUT',
-            headers: {
-                "Accept": "application/json",
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({resultProperties: newProperties})
-        })
+            await saveResponseNotification(response, "Your changes to the result properties have been saved.")
 
-        saveResponseNotification(response, "Your changes to the result properties have been saved.")
+            if (response.status === 200) {
+                await router.invalidate({sync: true})
+                setHasChanges(false)
 
-        if (response.status === 200) {
-            await router.invalidate({sync: true})
-            setHasChanges(false)
-
-            // Needed because invalidate doesn't rerender, it only changes the state values...
-            // setCounter(counter + 1)
-            setProperties(newProperties)
+                // Needed because invalidate doesn't rerender, it only changes the state values...
+                // setCounter(counter + 1)
+                setProperties(newProperties)
+            }
+        } catch (error) {
+            actionErrorNotification(error)
+        } finally {
+            setSaveLoading(false)
         }
-
-        setSaveLoading(false)
     }
 
     function onChange(newProperties: SortableItem[]) {
@@ -94,11 +101,10 @@ function RouteComponent() {
 
     return <div>
         <Group justify={"space-between"}>
-            <h3>Result Properties</h3>
+            <Title order={2}>Result Properties</Title>
             <Button loading={saveLoading} onClick={save} disabled={!hasChanges}>Save</Button>
         </Group>
         <SortableList addLabel={"Add property"} formComponent={ResultPropertyData} items={properties} onChange={onChange} />
-
         <h3>Example</h3>
         <JsonViewer value={example} defaultExpandDepth={3} />
     </div>

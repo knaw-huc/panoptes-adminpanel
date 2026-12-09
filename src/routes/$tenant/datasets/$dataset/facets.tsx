@@ -3,12 +3,12 @@ import {getBaseUrl, getTenantUrl} from "../../../../config.ts";
 import type {Facet} from "../../../../types/facets.ts";
 import {FacetData} from "../../../../components/facets/FacetData.tsx";
 import {fetchAuthenticated} from "../../../../auth.ts";
-import {Button, Group} from "@mantine/core";
+import {Button, Group, Title} from "@mantine/core";
 import {useContext, useState} from "react";
 import {TenantContext} from "../../../../context/TenantContext.ts";
-import {notifications} from "@mantine/notifications";
 import {FacetMetadataContext} from "../../../../context/FacetMetadataContext.ts";
 import {SortableList} from "../../../../components/sortableList/SortableList.tsx";
+import {actionErrorNotification, errorNotification, responseErrorMessage, savedNotification} from "../../../../notifications.ts";
 
 interface LoaderData {
     facets: Facet[]
@@ -20,9 +20,19 @@ export const Route = createFileRoute('/$tenant/datasets/$dataset/facets')({
     loader: async ({context, params}): Promise<LoaderData> => {
         const tenant = context.tenant
         const res = await fetchAuthenticated(`${getTenantUrl(tenant)}/api/datasets/${params.dataset}/facets/configuration`)
+        if (!res.ok) {
+            throw new Error(`Could not load the facets configuration for "${params.dataset}": ${await responseErrorMessage(res)}`)
+        }
 
         const facettypes_res = await fetchAuthenticated(`${getBaseUrl()}/api/admin/facettypes`)
+        if (!facettypes_res.ok) {
+            throw new Error(`Could not load the facet types: ${await responseErrorMessage(facettypes_res)}`)
+        }
+
         const fieldnames_res = await fetchAuthenticated(`${getTenantUrl(tenant)}/api/datasets/${params.dataset}/available-properties`)
+        if (!fieldnames_res.ok) {
+            throw new Error(`Could not load the available properties for "${params.dataset}": ${await responseErrorMessage(fieldnames_res)}`)
+        }
 
         return {
             facets: (await res.json())["facets"] as Facet[],
@@ -63,43 +73,37 @@ function RouteComponent() {
 
         setSaveLoading(true)
 
-        const response = await fetchAuthenticated(`${getTenantUrl(tenant)}/api/datasets/${dataset}/facets/configuration`, {
-            method: 'PUT',
-            headers: {
-                "Accept": "application/json",
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({facets: newFacets})
-        })
-
-        if (response.status === 200) {
-            await router.invalidate({sync: true})
-            setHasChanges(false)
-
-            // Needed because invalidate doesn't rerender, it only changes the state values...
-            setCounter(counter + 1)
-            setFacetsList(newFacets)
-            notifications.show({
-                title: "Saved",
-                message: "Your changes to the facets have been saved.",
-                color: "green",
-                position: "top-right"
+        try {
+            const response = await fetchAuthenticated(`${getTenantUrl(tenant)}/api/datasets/${dataset}/facets/configuration`, {
+                method: 'PUT',
+                headers: {
+                    "Accept": "application/json",
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({facets: newFacets})
             })
-            setSaveLoading(false)
-        } else {
-            notifications.show({
-                title: "Error",
-                message: "Something went wrong",
-                color: "red",
-                position: "top-right"
-            })
+
+            if (response.status === 200) {
+                await router.invalidate({sync: true})
+                setHasChanges(false)
+
+                // Needed because invalidate doesn't rerender, it only changes the state values...
+                setCounter(counter + 1)
+                setFacetsList(newFacets)
+                savedNotification("Your changes to the facets have been saved.")
+            } else {
+                errorNotification(await responseErrorMessage(response))
+            }
+        } catch (error) {
+            actionErrorNotification(error)
+        } finally {
             setSaveLoading(false)
         }
     }
 
     return <div key={counter}>
         <Group justify={"space-between"}>
-            <h3>Facets</h3>
+            <Title order={2}>Facets</Title>
             <Button loading={saveLoading} onClick={save} disabled={!hasChanges}>Save</Button>
         </Group>
         <FacetMetadataContext value={{types: facetTypes, fieldNames: fieldNames}}>

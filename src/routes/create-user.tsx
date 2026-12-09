@@ -2,6 +2,8 @@ import {createFileRoute, Link} from '@tanstack/react-router'
 import {useForm} from "@tanstack/react-form";
 import {Button, Card, Container, Paper, Stack, TextInput, Title} from "@mantine/core";
 import {fetchAuthenticated} from "../auth.ts";
+import {getBaseUrl} from "../config.ts";
+import {actionErrorNotification, saveResponseNotification} from "../notifications.ts";
 
 export interface UserValues {
     username: string
@@ -14,21 +16,19 @@ export const Route = createFileRoute('/create-user')({
 })
 
 function RouteComponent() {
-    const form = useForm<UserValues>({
+    const form = useForm<UserValues, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined>({
             defaultValues: {
                 username: '',
                 password_hash: '',
             },
             onSubmit: async ({value}) => {
-                console.log('sending to backend....', JSON.stringify(value, null, 2))
-
                 const payload = {
                     username: value.username,
                     password_hash: value.password_hash
                 }
 
                 try {
-                    const response = await fetchAuthenticated(`http://admin.local:8000/api/auth/users`, {
+                    const response = await fetchAuthenticated(`${getBaseUrl()}/api/auth/users`, {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json'
@@ -36,14 +36,9 @@ function RouteComponent() {
                         body: JSON.stringify(payload),
                     })
 
-                    if (!response.ok) {
-                        throw new Error('......failed to save user......')
-                    }
-
-                    const result = await response.json()
-                    console.log('succes', result)
+                    await saveResponseNotification(response, `User "${value.username}" has been created.`)
                 } catch (error) {
-                    console.log('error:....', error)
+                    actionErrorNotification(error)
                 }
             }
         }

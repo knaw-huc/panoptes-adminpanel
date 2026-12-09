@@ -9,7 +9,7 @@ interface DetailPropertyParams {
 
 export function DetailPropertyData({ item, index, onChange }: DetailPropertyParams) {
     const form = useAppForm({
-        defaultValues: {...item, config: item.config != undefined ? JSON.stringify(item.config, null, 2) : ""},
+        defaultValues: item ? {...item, config: item.config != undefined ? JSON.stringify(item.config, null, 2) : ""} : item,
         onSubmit: async ({value}) => {
             console.log(value)
         },

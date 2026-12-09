@@ -1,6 +1,7 @@
 import {createFileRoute, useNavigate} from '@tanstack/react-router'
 import {useState} from "react";
 import {getBaseUrl} from "../config.ts";
+import {responseErrorMessage} from "../notifications.ts";
 import {Button, Checkbox, Container, Paper, PasswordInput, Text, TextInput, Title} from "@mantine/core";
 
 import classes from './login.module.css'
@@ -25,17 +26,28 @@ function RouteComponent() {
         data.append("username", username)
         data.append("password", password)
 
-        const response = await fetch(`${getBaseUrl()}/api/auth/token`, {
-            method: 'POST',
-            body: data
-        })
-
-        const json = await response.json()
+        let response: Response
+        try {
+            response = await fetch(`${getBaseUrl()}/api/auth/token`, {
+                method: 'POST',
+                body: data
+            })
+        } catch {
+            setError("Could not reach the backend. Check that it is running.")
+            return false;
+        }
 
         if (response.status === 401) {
             setError("Invalid username or password")
             return false;
         }
+
+        if (!response.ok) {
+            setError(await responseErrorMessage(response))
+            return false;
+        }
+
+        const json = await response.json()
 
         if (remember) {
             localStorage.setItem("remembered_user", username)

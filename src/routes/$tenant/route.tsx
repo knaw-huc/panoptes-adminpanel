@@ -3,15 +3,19 @@ import {getBaseUrl, getTenantUrl} from "../../config.ts";
 import type {Tenant} from "../../types/tenants.ts";
 import {TenantContext} from "../../context/TenantContext.ts";
 import {fetchAuthenticated} from "../../auth.ts";
+import {responseErrorMessage} from "../../notifications.ts";
 import classes from "./route.module.css";
-import {Alert, AppShell, Box, Button, Card, Code, Container, Group, Menu, ScrollArea, Stack, Text} from "@mantine/core";
+import {Alert, AppShell, Badge, Box, Button, Card, Container, Group, Menu, ScrollArea, Stack, Text, ThemeIcon} from "@mantine/core";
 import type {Dataset} from "../../types/datasets.ts";
-import {IconChartDots3, IconSettings, IconSettingsPlus, IconUsers} from "@tabler/icons-react";
+import {IconChartDots3, IconEye, IconSettings, IconSettingsPlus, IconUsers} from "@tabler/icons-react";
 import {LinksGroup} from "../../components/NavbarLinksGroup.tsx";
 
 export const Route = createFileRoute('/$tenant')({
     beforeLoad: async ({context: {queryClient} ,params: {tenant}}) => {
         const res = await fetchAuthenticated(`${getBaseUrl()}/api/admin/tenants`)
+        if (!res.ok) {
+            throw new Error(`Could not load the tenants: ${await responseErrorMessage(res)}`)
+        }
         const tenants = (await res.json()).tenants as Tenant[]
 
         let tenantObj: Tenant | undefined = tenants.find(t => t.name === tenant)
@@ -111,8 +115,13 @@ function RouteComponent() {
             <nav className={classes.navbar}>
                 <div className={classes.header}>
                     <Group justify={"space-between"}>
-                        <Text>Panoptes Admin</Text>
-                        <Code fw={700}>v0.0.1</Code>
+                        <Group gap="xs">
+                            <ThemeIcon variant="light" color="cyan" size={26} radius="sm">
+                                <IconEye size={16} />
+                            </ThemeIcon>
+                            <Text fw={600}>Panoptes Admin</Text>
+                        </Group>
+                        <Badge variant="outline" color="gray" size="sm">v0.0.1</Badge>
                     </Group>
                 </div>
 
