@@ -2,11 +2,8 @@ import {createFileRoute, Link} from '@tanstack/react-router'
 import {useForm} from "@tanstack/react-form";
 import {Button, Card, Container, Paper, Stack, TextInput, Title} from "@mantine/core";
 import {fetchAuthenticated} from "../auth.ts";
-import {getBaseUrl} from "../config.ts";
+import {getBaseUrl, isValidHostname, NAME_RE} from "../config.ts";
 import {actionErrorNotification, saveResponseNotification} from "../notifications.ts";
-
-const DOMAIN_RE = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,63}|xn--[a-z0-9-]{1,59})$/i;
-const NAME_RE = /^[a-z_-]*$/;
 
 export interface TenantValues {
     name: string
@@ -52,25 +49,11 @@ function RouteComponent() {
                     e.preventDefault();
                     e.stopPropagation()
                     form.handleSubmit()
-                }}
-                >
+                }}>
                     <Stack gap="sm">
                         <Title order={1} size="xl">
                             Create a new tenant:
                         </Title>
-                        {/*tenant name*/}
-                        {/*<form.Field*/}
-                        {/*    name="name"*/}
-                        {/*    children={(field) => (*/}
-                        {/*        <TextInput*/}
-                        {/*            label="tenant name"*/}
-                        {/*            required*/}
-                        {/*            value={field.state.value}*/}
-                        {/*            onChange={(e) => field.handleChange(e.target.value)}*/}
-                        {/*        />*/}
-                        {/*    )}*/}
-                        {/*/>*/}
-
                         <form.Field
                             name="name"
                             validators={{
@@ -90,27 +73,15 @@ function RouteComponent() {
                                 />
                             )}
                         />
-
-                        {/*<form.Field*/}
-                        {/*    name="domain"*/}
-                        {/*    children={(field) => (*/}
-                        {/*        <TextInput*/}
-                        {/*            label="tenant domain"*/}
-                        {/*            required*/}
-                        {/*            value={field.state.value}*/}
-                        {/*            onChange={(e) => field.handleChange(e.target.value)}*/}
-                        {/*        />*/}
-                        {/*    )}/>*/}
                         <form.Field
                             name="domain"
                             validators={{
                                 onChange: ({value}) =>
-                                    !DOMAIN_RE.test(value) ? 'only lowercase and dots allowed'
-                                                : undefined
+                                    !isValidHostname(value) ? 'enter a valid lowercase hostname' : undefined
                             }}
                             children={(field) => (
                                 <TextInput
-                                    label="tenant domain (only lowercase and dots allowed)"
+                                    label="tenant domain (lowercase hostname)"
                                     required
                                     value={field.state.value ?? ''}
                                     error={field.state.meta.errors.join(',')}
@@ -128,26 +99,12 @@ function RouteComponent() {
             </Paper>
 
             <Stack gap="sm">
-                <Card
-                    // withBorder
-                    // padding="sm"
-                    // radius="xs"
-                    component={Link}
-                    to="/"
-                >
-
+                <Card component={Link} to="/">
                     <Button size="xs" mt="md">
                         return home
-
                     </Button>
-
-
                 </Card>
-
-
             </Stack>
-
         </Container>
-
     )
 }

@@ -49,7 +49,7 @@ function RouteComponent() {
             }
 
             try {
-                const response = await fetchAuthenticated(`${getTenantUrl(tenant)}/api/datasets`,{
+                const response = await fetchAuthenticated(`${getTenantUrl(tenant)}/api/admin/datasets`,{
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
