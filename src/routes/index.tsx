@@ -2,11 +2,15 @@ import {createFileRoute, Link} from '@tanstack/react-router'
 import {getBaseUrl} from "../config.ts";
 import type {TenantsResponse} from "../types/tenants.ts";
 import {fetchAuthenticated} from "../auth.ts";
+import {responseErrorMessage} from "../notifications.ts";
 import {Button, Card, Group, Stack, Title, Text} from "@mantine/core";
 
 export const Route = createFileRoute('/')({
     loader: async (): Promise<TenantsResponse> => {
         const res = await fetchAuthenticated(`${getBaseUrl()}/api/admin/tenants`)
+        if (!res.ok) {
+            throw new Error(`Could not load the tenants: ${await responseErrorMessage(res)}`)
+        }
         return res.json()
     },
     component: RouteComponent,

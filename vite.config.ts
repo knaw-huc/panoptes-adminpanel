@@ -3,12 +3,12 @@ import { defineConfig } from 'vite'
 import tanstackRouter from "@tanstack/router-plugin/vite";
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   plugins: [
       tanstackRouter({
           target: 'react',
-          autoCodeSplitting: true,
+          autoCodeSplitting: command === 'build',
       }),
       react(),
   ],
-})
+}));

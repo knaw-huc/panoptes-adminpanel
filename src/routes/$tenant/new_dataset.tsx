@@ -5,6 +5,8 @@ import type {DatasetFormValues} from "../../types/datasets.ts";
 import {getTenantUrl} from "../../config.ts";
 import {useContext} from "react";
 import {TenantContext} from "../../context/TenantContext.ts";
+import {fetchAuthenticated} from "../../auth.ts";
+import {actionErrorNotification, saveResponseNotification} from "../../notifications.ts";
 export const Route = createFileRoute('/$tenant/new_dataset')({
     component: RouteComponent,
 })
@@ -36,9 +38,6 @@ function RouteComponent() {
             metadata: {}
         } satisfies DatasetFormValues,
         onSubmit: async ({value}) => {
-
-            console.log('sending payload to backend..', JSON.stringify(value, null, 2))
-
             const payload = {
                 name: value.name,
                 tenant_name: value.tenant_name,
@@ -50,35 +49,21 @@ function RouteComponent() {
             }
 
             try {
-                console.log('logging the value', value)
-
-                const response = await fetch(`${getTenantUrl(tenant)}/api/datasets`,{
+                const response = await fetchAuthenticated(`${getTenantUrl(tenant)}/api/datasets`,{
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
                     },
-                    // body: JSON.stringify(value)
                     body: JSON.stringify(payload),
                 })
-
-                if (!response.ok) {
-                    throw new Error('failed to save dataset')
-                }
-
-                const result = await response.json()
-                console.log('Success', result)
-
-            }
-
-            catch (error) {
-                console.log('error:', error)
-
+                await saveResponseNotification(response, `Dataset "${value.name}" has been created.`)
+            } catch (error) {
+                actionErrorNotification(error)
             }
         }
     })
 
     return (
-        <SettingsForm
-        form={form}/>
+        <SettingsForm form={form}/>
     )
 }

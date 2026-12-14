@@ -2,12 +2,12 @@ import {createFileRoute, Link} from '@tanstack/react-router'
 import {useForm} from "@tanstack/react-form";
 import {Button, Card, Container, Paper, Stack, TextInput, Title} from "@mantine/core";
 import {fetchAuthenticated} from "../auth.ts";
-import {getBaseUrl} from "../config.ts";
+import {getBaseUrl, isValidHostname, NAME_RE} from "../config.ts";
+import {actionErrorNotification, saveResponseNotification} from "../notifications.ts";
 
 export interface TenantValues {
     name: string
     domain: string
-
 }
 
 export const Route = createFileRoute('/create-tenant')({
@@ -21,16 +21,12 @@ function RouteComponent() {
                 domain: '',
             } satisfies TenantValues,
             onSubmit: async ({value}) => {
-                console.log('sending to backend....', JSON.stringify(value, null, 2))
-
                 const payload = {
                     name: value.name,
                     domain: value.domain
                 }
 
                 try {
-                    console.log('logging the payload....', payload)
-
                     const response = await fetchAuthenticated(`${getBaseUrl()}/api/admin/tenants`, {
                         method: 'POST',
                         headers: {
@@ -39,14 +35,9 @@ function RouteComponent() {
                         body: JSON.stringify(payload),
                     })
 
-                    if (!response.ok) {
-                        throw new Error('......failed to save tenant......')
-                    }
-
-                    const result = await response.json()
-                    console.log('succes', result)
+                    await saveResponseNotification(response, `Tenant "${value.name}" has been created.`)
                 } catch (error) {
-                    console.log('error:....', error)
+                    actionErrorNotification(error)
                 }
             }
         }
@@ -58,32 +49,17 @@ function RouteComponent() {
                     e.preventDefault();
                     e.stopPropagation()
                     form.handleSubmit()
-                }}
-                >
+                }}>
                     <Stack gap="sm">
                         <Title order={1} size="xl">
                             Create a new tenant:
                         </Title>
-                        {/*tenant name*/}
-                        {/*<form.Field*/}
-                        {/*    name="name"*/}
-                        {/*    children={(field) => (*/}
-                        {/*        <TextInput*/}
-                        {/*            label="tenant name"*/}
-                        {/*            required*/}
-                        {/*            value={field.state.value}*/}
-                        {/*            onChange={(e) => field.handleChange(e.target.value)}*/}
-                        {/*        />*/}
-                        {/*    )}*/}
-                        {/*/>*/}
-
                         <form.Field
                             name="name"
                             validators={{
                                 onChange: ({value}) =>
-                                    !/^[a-z_-]*$/.test(value)
-                                        ? 'only lowercase, underscores and hyphens allowed'
-                                        : undefined
+                                    !NAME_RE.test(value) ? 'only lowercase, underscores and hyphens allowed'
+                                                : undefined
                             }}
                             children={(field) => (
                                 <TextInput
@@ -92,85 +68,43 @@ function RouteComponent() {
                                     value={field.state.value ?? ''}
                                     error={field.state.meta.errors.join(',')}
                                     onChange={(e) => {
-                                        const newValue = e.target.value;
-
-                                        if (/^[a-z_-]*$/.test(newValue)) {
-                                        field.handleChange(newValue)}}}
+                                        field.handleChange(e.target.value);
+                                    }}
                                 />
                             )}
                         />
-
-                        {/*<form.Field*/}
-                        {/*    name="domain"*/}
-                        {/*    children={(field) => (*/}
-                        {/*        <TextInput*/}
-                        {/*            label="tenant domain"*/}
-                        {/*            required*/}
-                        {/*            value={field.state.value}*/}
-                        {/*            onChange={(e) => field.handleChange(e.target.value)}*/}
-                        {/*        />*/}
-                        {/*    )}/>*/}
-
                         <form.Field
                             name="domain"
                             validators={{
                                 onChange: ({value}) =>
-                                    !/^[a-z_-]*$/.test(value)
-                                        // ? 'only lowercase and dots allowed'
-                                        // : undefined
+                                    !isValidHostname(value) ? 'enter a valid lowercase hostname' : undefined
                             }}
                             children={(field) => (
                                 <TextInput
-                                    label="tenant domain (only lowercase and dots allowed)"
+                                    label="tenant domain (lowercase hostname)"
                                     required
                                     value={field.state.value ?? ''}
                                     error={field.state.meta.errors.join(',')}
                                     onChange={(e) => {
-                                        const newValue = e.target.value;
-
-                                        if (/^[a-z.]*$/.test(newValue)) {
-                                            field.handleChange(newValue)}}}
+                                        field.handleChange(e.target.value);
+                                    }}
                                 />
                             )}
                         />
-
-
-                                <Button type="submit" mt="md">
-                                    Save
-
-                                </Button>
-
-
-
-
+                        <Button type="submit" mt="md">
+                            Save
+                        </Button>
                     </Stack>
-
-
                 </form>
-
             </Paper>
 
             <Stack gap="sm">
-                <Card
-                    // withBorder
-                    // padding="sm"
-                    // radius="xs"
-                    component={Link}
-                    to="/"
-                >
-
+                <Card component={Link} to="/">
                     <Button size="xs" mt="md">
                         return home
-
                     </Button>
-
-
                 </Card>
-
-
             </Stack>
-
         </Container>
-
     )
 }
