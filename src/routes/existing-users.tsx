@@ -1,5 +1,7 @@
 import {createFileRoute, Link} from '@tanstack/react-router'
 import {fetchAuthenticated} from "../auth.ts";
+import {getBaseUrl} from "../config.ts";
+import {responseErrorMessage} from "../notifications.ts";
 import {useQuery} from "@tanstack/react-query";
 import {Button, Card, List, Loader, Stack, Text} from "@mantine/core";
 
@@ -11,14 +13,14 @@ function RouteComponent() {
   const {data: users, isLoading, error} = useQuery({
       queryKey: ['users'],
       queryFn: async () => {
-          const response = await fetchAuthenticated(`http://admin.local:8000/api/auth/users`)
-          if (!response.ok) throw new Error('failed to fetch users.')
-          return response.json()
+          const response = await fetchAuthenticated(`${getBaseUrl()}/api/auth/users`)
+          if (!response.ok) throw new Error(await responseErrorMessage(response))
+          return response.json() as Promise<string[]>
       }
   })
 
     if (isLoading) return <Loader size="xl" />
-    if (error) return <Text c="red"> error loading users </Text>
+    if (error) return <Text c="red">Could not load the users: {error.message}</Text>
 
     return (
         <div>
