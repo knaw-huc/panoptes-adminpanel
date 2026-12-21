@@ -46,7 +46,7 @@ function RouteComponent() {
         <h2>Dataset: {dataset}</h2>
 
         <Tabs value={currentMatch}>
-            <Tabs.List>
+            <Tabs.List mb={"md"}>
                 {tabs.map((tab) => (
                     <Tabs.Tab key={tab.name} value={tab.to} renderRoot={(props) => (
                         <Link to={tab.to} params={tab.params} {...props} />
