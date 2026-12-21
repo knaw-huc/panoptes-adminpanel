@@ -46,7 +46,7 @@ export async function responseErrorMessage(response: Response): Promise<string> 
 }
 
 export async function saveResponseNotification(response: Response, message: string) {
-    if (response.status === 200) {
+    if (response.ok) {
         savedNotification(message)
     } else {
         const detail = await responseErrorMessage(response)
