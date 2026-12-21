@@ -41,7 +41,7 @@ export function SortableList({addLabel, formComponent, items, onChange}: Sortabl
     }
 
     return <>
-        <Accordion variant={"separated"}>
+        <Accordion variant={"contained"}>
             <DragDropProvider onDragEnd={(event) => {
                 // @ts-expect-error typing issue
                 const changed = move(items, event)

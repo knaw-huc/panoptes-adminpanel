@@ -102,7 +102,7 @@ function RouteComponent() {
     }
 
     return <div key={counter}>
-        <Group justify={"space-between"}>
+        <Group justify={"space-between"} mb={"md"}>
             <Title order={2}>Facets</Title>
             <Button loading={saveLoading} onClick={save} disabled={!hasChanges}>Save</Button>
         </Group>
