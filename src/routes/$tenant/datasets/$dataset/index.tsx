@@ -10,11 +10,14 @@ import {useQuery} from "@tanstack/react-query";
 import {fetchAuthenticated} from "../../../../auth.ts";
 import {actionErrorNotification, responseErrorMessage, saveResponseNotification} from "../../../../notifications.ts";
 import {Alert} from "@mantine/core";
+import {noRetryOnRedirect, useRedirectToLogin} from "../../../../hooks/authQuery.ts";
+import {isRedirect} from "@tanstack/react-router";
 
 export const Route = createFileRoute('/$tenant/datasets/$dataset/')({
     component: RouteComponent,
 })
 
+// eslint-disable-next-line react-refresh/only-export-components
 function RouteComponent() {
     const params = useParams({from: '/$tenant/datasets/$dataset'})
     const dataset = params.dataset
@@ -82,8 +85,11 @@ function RouteComponent() {
             const response = await fetchAuthenticated(`${getTenantUrl(tenant)}/api/datasets/${encodeURIComponent(dataset)}`)
             if (!response.ok) throw new Error(await responseErrorMessage(response))
             return response.json()
-        }
+        },
+        retry: noRetryOnRedirect,
     })
+
+    useRedirectToLogin(error)
 
     useEffect(() => {
         if (data) {
@@ -99,9 +105,9 @@ function RouteComponent() {
 
     return (
         <>
-            {error && (
+            {error && !isRedirect(error) && (
                 <Alert variant="light" color="red" title="Could not load the dataset" mb="md">
-                    {error.message}
+                    {error instanceof Error ? error.message : "Failed to load dataset."}
                 </Alert>
             )}
             <SettingsForm
